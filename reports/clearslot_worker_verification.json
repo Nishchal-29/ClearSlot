@@ -1,0 +1,30 @@
+{
+  "ingestion": {
+    "function_state": "Active",
+    "schedule_state": "ENABLED",
+    "schedule": "cron(20,50 * * * ? *)",
+    "timezone": "Asia/Kolkata",
+    "image_digest": "sha256:8626a0dc59c2ace783888afad2caa8bece9c52bead0b3a3120153b4d9c6c1a03",
+    "latest_scheduled_log": {
+      "job_id": "scheduled-20261217T142000Z",
+      "status": null,
+      "successes": 5,
+      "partial": 0,
+      "failures": 0
+    }
+  },
+  "forecast": {
+    "function_state": "Active",
+    "schedule_state": "ENABLED",
+    "schedule": "cron(5 * * * ? *)",
+    "timezone": "Asia/Kolkata",
+    "image_digest": "sha256:8626a0dc59c2ace783888afad2caa8bece9c52bead0b3a3120153b4d9c6c1a03",
+    "latest_scheduled_log": {
+      "job_id": "scheduled-20261217T153500Z",
+      "status": null,
+      "successes": 3,
+      "partial": null,
+      "failures": null
+    }
+  }
+}

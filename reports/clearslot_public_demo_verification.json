@@ -1,0 +1,14 @@
+{
+  "url": "https://demo.d3r9ubnps8mtf4.amplifyapp.com",
+  "signIn": false,
+  "recorded": true,
+  "delhi": true,
+  "regional": true,
+  "mixed": true,
+  "monitoring": true,
+  "recordedExplanation": true,
+  "externalRequests": 0,
+  "amplifyJob": "5",
+  "privateApiUnsignedStatus": 403,
+  "backendStackChanged": false
+}

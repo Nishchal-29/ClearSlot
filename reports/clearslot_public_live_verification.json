@@ -1,0 +1,55 @@
+{
+  "url": "https://demo.d3r9ubnps8mtf4.amplifyapp.com",
+  "signIn": false,
+  "nearbyVenues": true,
+  "editablePin": true,
+  "mapZoom": true,
+  "customPlan": true,
+  "delhi": true,
+  "regional": true,
+  "mixed": true,
+  "monitoring": true,
+  "explanation": true,
+  "genuineBedrock": true,
+  "responses": [
+    {
+      "path": "/dev/public/places/search-text",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/places/search-nearby",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/places/reverse-geocode",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations/explain",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations/explain",
+      "status": 200
+    },
+    {
+      "path": "/dev/public/api/v1/recommendations",
+      "status": 200
+    }
+  ],
+  "amplifyJob": "6",
+  "privateApiUnsignedStatus": 403,
+  "crossVisitorSnapshotStatus": 404
+}

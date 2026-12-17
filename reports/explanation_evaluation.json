@@ -1,0 +1,2069 @@
+{
+  "model": "amazon.nova-lite-v1:0",
+  "region": "ap-southeast-2",
+  "bedrock_attempts": 11,
+  "validated_bedrock_responses": 10,
+  "grounded_rendered_responses": 13,
+  "total_cases": 13,
+  "model_fallback_count": 1,
+  "model_fallback_rate": 0.09090909090909091,
+  "observed_ungrounded_model_output_count": 1,
+  "observed_model_output_count": 11,
+  "median_latency_ms": 1265.61,
+  "input_tokens": 20261,
+  "output_tokens": 2103,
+  "cache_verified": 13,
+  "unit_price": {
+    "input_usd_per_million": 0.063,
+    "output_usd_per_million": 0.252,
+    "basis": "AWS public OnDemand price list for standard Nova Lite inference in Sydney.",
+    "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/ap-southeast-2/index.json"
+  },
+  "estimated_token_cost_usd": 0.001806399,
+  "method": "Strict identity, fact IDs, required source limitations and exact numeric rendering against the server snapshot. Rejected raw outputs are replaced with deterministic explanations. Synthetic contexts and fault injections are identified separately. No second model was used as judge.",
+  "checks": [
+    {
+      "scenario": "clear_local",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "Dcp9JyHQt-XNpz4Fr9Ul7k8y0778T-7MExRsUlU8rvw",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": false,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"Dcp9JyHQt-XNpz4Fr9Ul7k8y0778T-7MExRsUlU8rvw\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"ranking_cost\", \"uncertainty\", \"evidence\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\"]\n}\n```",
+      "response": {
+        "recommendation_id": "Dcp9JyHQt-XNpz4Fr9Ul7k8y0778T-7MExRsUlU8rvw",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 2794.99,
+        "input_tokens": 2656,
+        "output_tokens": 231,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "overlapping_ranges",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "n6-cegU2Ck48Re81gcpEh9F2W1g1j08HhA9xXGf4XMg",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"n6-cegU2Ck48Re81gcpEh9F2W1g1j08HhA9xXGf4XMg\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"uncertainty\", \"ranking_cost\", \"evidence\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\", \"overlap\"]\n}\n```",
+      "response": {
+        "recommendation_id": "n6-cegU2Ck48Re81gcpEh9F2W1g1j08HhA9xXGf4XMg",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 2776.54,
+        "input_tokens": 2661,
+        "output_tokens": 237,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "high_peak",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "Ss4H1467AWJsBFzPO36xa29J_LuLh99UeKtkQaF8ZxY",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 250,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"Ss4H1467AWJsBFzPO36xa29J_LuLh99UeKtkQaF8ZxY\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"ranking_cost\", \"uncertainty\", \"evidence\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\", \"overlap\"]\n}\n```",
+      "response": {
+        "recommendation_id": "Ss4H1467AWJsBFzPO36xa29J_LuLh99UeKtkQaF8ZxY",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 250.00 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 2601.11,
+        "input_tokens": 2646,
+        "output_tokens": 237,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "stale_observations",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "3YfEWBstGTp_3x4QbyHYvmi0d8iArUJ2lz65lhyk5G8",
+        "candidate_id": null,
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 300,
+        "status": "no_feasible_window",
+        "unavailable_reason": "duration_exceeds_available_window",
+        "stale_observations": true,
+        "strategy": null,
+        "source": null,
+        "scope": "unavailable",
+        "uncertainty_overlap": null,
+        "selected": null,
+        "alternatives": {},
+        "original_plan": null
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"3YfEWBstGTp_3x4QbyHYvmi0d8iArUJ2lz65lhyk5G8\",\n  \"candidate_id\": null,\n  \"main_decision_factors\": [\"eligibility\"],\n  \"alternative_comparisons\": [],\n  \"limitations\": [\"no_overall_winner\", \"stale_excluded\"]\n}\n```",
+      "response": {
+        "recommendation_id": "3YfEWBstGTp_3x4QbyHYvmi0d8iArUJ2lz65lhyk5G8",
+        "candidate_id": null,
+        "summary": "No eligible activity window could be selected for the requested constraints and ranking.",
+        "main_decision_factors": [
+          {
+            "factor": "eligibility",
+            "explanation": "No window met the requested conditions."
+          }
+        ],
+        "alternative_comparisons": [],
+        "original_plan_insight": null,
+        "limitations": [
+          "A complete forecast and required ranking criteria must be available.",
+          "Some station observations were too old and were excluded from local forecasting."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 808.89,
+        "input_tokens": 355,
+        "output_tokens": 96,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "weak_evidence",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "5OM0SmcuZUJypg8_9M_nvng-KRGI5hvUXAoCEglK4_I",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.17,
+          "max_observation_age_hours": 2.0,
+          "reliability": "low",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"5OM0SmcuZUJypg8_9M_nvng-KRGI5hvUXAoCEglK4_I\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"uncertainty\", \"evidence\", \"ranking_cost\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\", \"overlap\"]\n}\n```",
+      "response": {
+        "recommendation_id": "5OM0SmcuZUJypg8_9M_nvng-KRGI5hvUXAoCEglK4_I",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.170. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 1328.14,
+        "input_tokens": 2640,
+        "output_tokens": 231,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "regional_fallback",
+      "synthetic_context": false,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "jlPkMAJPU9NgcFQQ7tr2dqGA3zXf6038h10T6cO7SsU",
+        "candidate_id": "d9e160e670a255c6ad2b062eee99cb4c",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "walking",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "lowest_predicted_pollution",
+        "source": "regional_api_fallback",
+        "scope": "comparable_regional_forecasts",
+        "uncertainty_overlap": null,
+        "selected": {
+          "start_time_ist": "2026-12-17T14:00:00+05:30",
+          "end_time_ist": "2026-12-17T16:00:00+05:30",
+          "mean_pm25": 44.0375,
+          "peak_pm25": 45.25,
+          "lower_bound": null,
+          "upper_bound": null,
+          "min_evidence_score": null,
+          "max_observation_age_hours": null,
+          "reliability": null,
+          "forecast_source": "regional_api_fallback",
+          "forecast_issue_times": [],
+          "ranking_score": 44.0375,
+          "candidate_id": "d9e160e670a255c6ad2b062eee99cb4c",
+          "weighted_mean_station_distance_km": null,
+          "min_effective_station_count": null,
+          "score_breakdown": null,
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "d22cf9810a3b5445b3d3d6105cfe743d": {
+            "start_time_ist": "2026-12-17T15:00:00+05:30",
+            "end_time_ist": "2026-12-17T17:00:00+05:30",
+            "mean_pm25": 45.599999999999994,
+            "peak_pm25": 50.8,
+            "lower_bound": null,
+            "upper_bound": null,
+            "min_evidence_score": null,
+            "max_observation_age_hours": null,
+            "reliability": null,
+            "forecast_source": "regional_api_fallback",
+            "forecast_issue_times": [],
+            "ranking_score": 45.599999999999994,
+            "candidate_id": "d22cf9810a3b5445b3d3d6105cfe743d",
+            "weighted_mean_station_distance_km": null,
+            "min_effective_station_count": null,
+            "score_breakdown": null,
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 1.562499999999993,
+            "upper_difference": null
+          },
+          "254cabfaecf45b7aae9a3158bae508e9": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 51.05,
+            "peak_pm25": 58.5,
+            "lower_bound": null,
+            "upper_bound": null,
+            "min_evidence_score": null,
+            "max_observation_age_hours": null,
+            "reliability": null,
+            "forecast_source": "regional_api_fallback",
+            "forecast_issue_times": [],
+            "ranking_score": 51.05,
+            "candidate_id": "254cabfaecf45b7aae9a3158bae508e9",
+            "weighted_mean_station_distance_km": null,
+            "min_effective_station_count": null,
+            "score_breakdown": null,
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 7.012499999999996,
+            "upper_difference": null
+          }
+        },
+        "original_plan": null
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"jlPkMAJPU9NgcFQQ7tr2dqGA3zXf6038h10T6cO7SsU\",\n  \"candidate_id\": \"d9e160e670a255c6ad2b062eee99cb4c\",\n  \"main_decision_factors\": [\"pollution\"],\n  \"alternative_comparisons\": [\"d22cf9810a3b5445b3d3d6105cfe743d\", \"254cabfaecf45b7aae9a3158bae508e9\"],\n  \"limitations\": [\"regional_grid\"]\n}\n```",
+      "response": {
+        "recommendation_id": "jlPkMAJPU9NgcFQQ7tr2dqGA3zXf6038h10T6cO7SsU",
+        "candidate_id": "d9e160e670a255c6ad2b062eee99cb4c",
+        "summary": "The selected activity window runs from 14:00 to 16:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 44.04 \u00b5g/m\u00b3 and the peak is 45.25 \u00b5g/m\u00b3."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "d22cf9810a3b5445b3d3d6105cfe743d",
+            "comparison": "This window starts at 15:00 IST and has a predicted mean of 45.60 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +1.56 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "254cabfaecf45b7aae9a3158bae508e9",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 51.05 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +7.01 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": null,
+        "limitations": [
+          "Open-Meteo estimates regional grid conditions. Local monitoring evidence and uncertainty bounds are unavailable."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 1025.49,
+        "input_tokens": 1266,
+        "output_tokens": 178,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "equivalent_grid",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "1G6sJmJtMZe7g8oTUCz5X6i5aHKmEouxyVv7tN7FM1Y",
+        "candidate_id": "0e8250fa1a8458469c53a73af6b7a7e4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cycling",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "lowest_predicted_pollution",
+        "source": "regional_api_fallback",
+        "scope": "comparable_regional_forecasts",
+        "uncertainty_overlap": null,
+        "selected": {
+          "start_time_ist": "2026-12-17T14:00:00+05:30",
+          "end_time_ist": "2026-12-17T16:00:00+05:30",
+          "mean_pm25": 16.9875,
+          "peak_pm25": 17.5,
+          "lower_bound": null,
+          "upper_bound": null,
+          "min_evidence_score": null,
+          "max_observation_age_hours": null,
+          "reliability": null,
+          "forecast_source": "regional_api_fallback",
+          "forecast_issue_times": [],
+          "ranking_score": 16.9875,
+          "candidate_id": "0e8250fa1a8458469c53a73af6b7a7e4",
+          "weighted_mean_station_distance_km": null,
+          "min_effective_station_count": null,
+          "score_breakdown": null,
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 2
+        },
+        "alternatives": {
+          "d314064523065742b22c5fe79e5a73eb": {
+            "start_time_ist": "2026-12-17T15:00:00+05:30",
+            "end_time_ist": "2026-12-17T17:00:00+05:30",
+            "mean_pm25": 17.775,
+            "peak_pm25": 19.15,
+            "lower_bound": null,
+            "upper_bound": null,
+            "min_evidence_score": null,
+            "max_observation_age_hours": null,
+            "reliability": null,
+            "forecast_source": "regional_api_fallback",
+            "forecast_issue_times": [],
+            "ranking_score": 17.775,
+            "candidate_id": "d314064523065742b22c5fe79e5a73eb",
+            "weighted_mean_station_distance_km": null,
+            "min_effective_station_count": null,
+            "score_breakdown": null,
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 0.7874999999999979,
+            "upper_difference": null
+          },
+          "e5c83bd4ed5d5d28ab81f4f5392c507b": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 19.8125,
+            "peak_pm25": 23.45,
+            "lower_bound": null,
+            "upper_bound": null,
+            "min_evidence_score": null,
+            "max_observation_age_hours": null,
+            "reliability": null,
+            "forecast_source": "regional_api_fallback",
+            "forecast_issue_times": [],
+            "ranking_score": 19.8125,
+            "candidate_id": "e5c83bd4ed5d5d28ab81f4f5392c507b",
+            "weighted_mean_station_distance_km": null,
+            "min_effective_station_count": null,
+            "score_breakdown": null,
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 2.8249999999999993,
+            "upper_difference": null
+          }
+        },
+        "original_plan": null
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"1G6sJmJtMZe7g8oTUCz5X6i5aHKmEouxyVv7tN7FM1Y\",\n  \"candidate_id\": \"0e8250fa1a8458469c53a73af6b7a7e4\",\n  \"main_decision_factors\": [\"pollution\"],\n  \"alternative_comparisons\": [\"d314064523065742b22c5fe79e5a73eb\", \"e5c83bd4ed5d5d28ab81f4f5392c507b\"],\n  \"limitations\": [\"regional_grid\", \"equivalent_grid\"]\n}\n```",
+      "response": {
+        "recommendation_id": "1G6sJmJtMZe7g8oTUCz5X6i5aHKmEouxyVv7tN7FM1Y",
+        "candidate_id": "0e8250fa1a8458469c53a73af6b7a7e4",
+        "summary": "The selected activity window runs from 14:00 to 16:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 16.99 \u00b5g/m\u00b3 and the peak is 17.50 \u00b5g/m\u00b3."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "d314064523065742b22c5fe79e5a73eb",
+            "comparison": "This window starts at 15:00 IST and has a predicted mean of 17.77 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +0.79 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "e5c83bd4ed5d5d28ab81f4f5392c507b",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 19.81 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +2.82 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": null,
+        "limitations": [
+          "Open-Meteo estimates regional grid conditions. Local monitoring evidence and uncertainty bounds are unavailable.",
+          "The venues in the shared regional grid have the same time recommendation."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 929.88,
+        "input_tokens": 1267,
+        "output_tokens": 189,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "incompatible_sources",
+      "synthetic_context": false,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "9fbjgvfuR0H_XCXgjavHooaYUEBy_dkTkQ64Q2tRunA",
+        "candidate_id": null,
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "comparison_limited",
+        "unavailable_reason": "separate_forecast_source_rankings",
+        "stale_observations": false,
+        "strategy": null,
+        "source": null,
+        "scope": "separate_rankings",
+        "uncertainty_overlap": null,
+        "selected": null,
+        "alternatives": {
+          "192af693146c58dfaa6c5e09817c1ac4": {
+            "start_time_ist": "2026-12-17T15:00:00+05:30",
+            "end_time_ist": "2026-12-17T17:00:00+05:30",
+            "mean_pm25": 136.80251858262477,
+            "peak_pm25": 145.95067968966583,
+            "lower_bound": 73.10408406242598,
+            "upper_bound": 220.5307692731983,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 220.52130583722388,
+            "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+            "weighted_mean_station_distance_km": 2.992455523435585,
+            "min_effective_station_count": 1.8926989137667303,
+            "score_breakdown": {
+              "mean_pm25_component": 136.80251858262477,
+              "peak_penalty": 4.574080553520531,
+              "uncertainty_penalty": 73.71334260538616,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0
+          },
+          "d9e160e670a255c6ad2b062eee99cb4c": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 44.0375,
+            "peak_pm25": 45.25,
+            "lower_bound": null,
+            "upper_bound": null,
+            "min_evidence_score": null,
+            "max_observation_age_hours": null,
+            "reliability": null,
+            "forecast_source": "regional_api_fallback",
+            "forecast_issue_times": [],
+            "ranking_score": 44.0375,
+            "candidate_id": "d9e160e670a255c6ad2b062eee99cb4c",
+            "weighted_mean_station_distance_km": null,
+            "min_effective_station_count": null,
+            "score_breakdown": null,
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0
+          }
+        },
+        "original_plan": {
+          "status": "recommendation_unavailable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": null,
+          "predicted_reduction_percent": null,
+          "reason": "no_single_recommendation"
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"9fbjgvfuR0H_XCXgjavHooaYUEBy_dkTkQ64Q2tRunA\",\n  \"candidate_id\": null,\n  \"main_decision_factors\": [\"mean_pm25\"],\n  \"alternative_comparisons\": [\"192af693146c58dfaa6c5e09817c1ac4\", \"d9e160e670a255c6ad2b062eee99cb4c\"],\n  \"limitations\": [\"no_overall_winner\"]\n}\n```",
+      "response": {
+        "recommendation_id": "9fbjgvfuR0H_XCXgjavHooaYUEBy_dkTkQ64Q2tRunA",
+        "candidate_id": null,
+        "summary": "Forecast sources support separate rankings.",
+        "main_decision_factors": [
+          {
+            "factor": "eligibility",
+            "explanation": "The available alternatives belong to separate forecast groups."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+            "comparison": "This window starts at 15:00 IST and has a predicted mean of 136.80 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d9e160e670a255c6ad2b062eee99cb4c",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 44.04 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": null,
+        "limitations": [
+          "Compare candidates only within their forecast groups."
+        ],
+        "explanation_source": "deterministic_template",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "fallback",
+        "latency_ms": 1265.61,
+        "input_tokens": 1218,
+        "output_tokens": 150,
+        "cache_hit": false,
+        "fallback_reason": "invalid_grounded_response"
+      }
+    },
+    {
+      "scenario": "no_feasible_recommendation",
+      "synthetic_context": false,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "aKlSDNAbYBtBqVpRhcd-y3EZ_r96SfuBw9Fg07yfYV4",
+        "candidate_id": null,
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 300,
+        "status": "no_feasible_window",
+        "unavailable_reason": "duration_exceeds_available_window",
+        "stale_observations": false,
+        "strategy": null,
+        "source": null,
+        "scope": "unavailable",
+        "uncertainty_overlap": null,
+        "selected": null,
+        "alternatives": {},
+        "original_plan": null
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"aKlSDNAbYBtBqVpRhcd-y3EZ_r96SfuBw9Fg07yfYV4\",\n  \"candidate_id\": null,\n  \"main_decision_factors\": [\"eligibility\"],\n  \"alternative_comparisons\": [],\n  \"limitations\": [\"no_overall_winner\"]\n}\n```",
+      "response": {
+        "recommendation_id": "aKlSDNAbYBtBqVpRhcd-y3EZ_r96SfuBw9Fg07yfYV4",
+        "candidate_id": null,
+        "summary": "No eligible activity window could be selected for the requested constraints and ranking.",
+        "main_decision_factors": [
+          {
+            "factor": "eligibility",
+            "explanation": "No window met the requested conditions."
+          }
+        ],
+        "alternative_comparisons": [],
+        "original_plan_insight": null,
+        "limitations": [
+          "A complete forecast and required ranking criteria must be available."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 934.34,
+        "input_tokens": 352,
+        "output_tokens": 92,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "missing_original_plan",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "pKPWxlH5NHuSKn-V7hITMkVY6DXC9wbuoXmQCH59BJU",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": null
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"pKPWxlH5NHuSKn-V7hITMkVY6DXC9wbuoXmQCH59BJU\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"ranking_cost\", \"uncertainty\", \"evidence\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\", \"overlap\"]\n}\n```",
+      "response": {
+        "recommendation_id": "pKPWxlH5NHuSKn-V7hITMkVY6DXC9wbuoXmQCH59BJU",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": null,
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 1376.12,
+        "input_tokens": 2575,
+        "output_tokens": 232,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "lower_upper_bound_higher_mean",
+      "synthetic_context": true,
+      "simulated_provider": false,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "9kar1_dN-rxEeOSHm88nt4WweMwoWy1rxtAck1DoNes",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 141.80251858262477,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 208.5307692731983,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 5.0,
+            "upper_difference": -12.0
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "```json\n{\n  \"recommendation_id\": \"9kar1_dN-rxEeOSHm88nt4WweMwoWy1rxtAck1DoNes\",\n  \"candidate_id\": \"192af693146c58dfaa6c5e09817c1ac4\",\n  \"main_decision_factors\": [\"pollution\", \"ranking_cost\", \"uncertainty\", \"evidence\"],\n  \"alternative_comparisons\": [\"8b47d3d647a55a298c2f157b54b760ef\", \"875dec102164552f8480988677a0285c\", \"d4e32eeba67c5a6da463cc07c34d9554\"],\n  \"limitations\": [\"heuristic_range\", \"evidence_definition\", \"overlap\"]\n}\n```",
+      "response": {
+        "recommendation_id": "9kar1_dN-rxEeOSHm88nt4WweMwoWy1rxtAck1DoNes",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 141.80 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +5.00 \u00b5g/m\u00b3. Its upper-bound difference is -12.00 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "amazon_bedrock",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "generated",
+        "latency_ms": 1206.38,
+        "input_tokens": 2625,
+        "output_tokens": 230,
+        "cache_hit": false,
+        "fallback_reason": null
+      }
+    },
+    {
+      "scenario": "malformed_response",
+      "synthetic_context": false,
+      "simulated_provider": true,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "86L9JQwtw_JKSPIsO6G6pHnmEEO3gqJy6ZophjaMEqw",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": "{\"summary\":\"Invented concentration 999\"}",
+      "response": {
+        "recommendation_id": "86L9JQwtw_JKSPIsO6G6pHnmEEO3gqJy6ZophjaMEqw",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "deterministic_template",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "fallback",
+        "latency_ms": 14.61,
+        "input_tokens": 100,
+        "output_tokens": 10,
+        "cache_hit": false,
+        "fallback_reason": "invalid_grounded_response"
+      }
+    },
+    {
+      "scenario": "provider_timeout",
+      "synthetic_context": false,
+      "simulated_provider": true,
+      "grounded": true,
+      "cache_verified": true,
+      "context": {
+        "recommendation_id": "SItW2pwSGAoxlSrjgMP6aUsZQYn6Mc1Lgj4SbFvkbVo",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "ranking_policy_version": "phase51-v1",
+        "issue": "2026-12-17T07:30:00+00:00",
+        "activity": "cricket",
+        "duration_minutes": 120,
+        "status": "success",
+        "unavailable_reason": null,
+        "stale_observations": false,
+        "strategy": "balanced",
+        "source": "local_ml_estimate",
+        "scope": "comparable_local_forecasts",
+        "uncertainty_overlap": true,
+        "selected": {
+          "start_time_ist": "2026-12-17T15:00:00+05:30",
+          "end_time_ist": "2026-12-17T17:00:00+05:30",
+          "mean_pm25": 136.80251858262477,
+          "peak_pm25": 145.95067968966583,
+          "lower_bound": 73.10408406242598,
+          "upper_bound": 220.5307692731983,
+          "min_evidence_score": 0.45686359043075775,
+          "max_observation_age_hours": 2.0,
+          "reliability": "moderate",
+          "forecast_source": "local_ml_estimate",
+          "forecast_issue_times": [
+            "2026-12-17T07:30:00Z"
+          ],
+          "ranking_score": 220.52130583722388,
+          "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+          "weighted_mean_station_distance_km": 2.992455523435585,
+          "min_effective_station_count": 1.8926989137667303,
+          "score_breakdown": {
+            "mean_pm25_component": 136.80251858262477,
+            "peak_penalty": 4.574080553520531,
+            "uncertainty_penalty": 73.71334260538616,
+            "evidence_penalty": 5.431364095692422
+          },
+          "is_pareto_optimal": true,
+          "shared_grid_venue_count": 0
+        },
+        "alternatives": {
+          "8b47d3d647a55a298c2f157b54b760ef": {
+            "start_time_ist": "2026-12-17T14:00:00+05:30",
+            "end_time_ist": "2026-12-17T16:00:00+05:30",
+            "mean_pm25": 145.67884477028963,
+            "peak_pm25": 165.6045052077927,
+            "lower_bound": 78.80951779239322,
+            "upper_bound": 222.85253980530874,
+            "min_evidence_score": 0.4500999304918219,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.1621866905807,
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "weighted_mean_station_distance_km": 3.170457362895601,
+            "min_effective_station_count": 1.9427200818950088,
+            "score_breakdown": {
+              "mean_pm25_component": 145.67884477028963,
+              "peak_penalty": 9.962830218751535,
+              "uncertainty_penalty": 72.02151100645776,
+              "evidence_penalty": 5.499000695081781
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 8.876326187664858,
+            "upper_difference": 2.3217705321104347
+          },
+          "875dec102164552f8480988677a0285c": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 146.1864143339816,
+            "peak_pm25": 164.37499282049444,
+            "lower_bound": 80.82668263245381,
+            "upper_bound": 226.03248228668255,
+            "min_evidence_score": 0.45686359043075775,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 233.31496750004482,
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "weighted_mean_station_distance_km": 2.8848926141211835,
+            "min_effective_station_count": 1.7689163437959292,
+            "score_breakdown": {
+              "mean_pm25_component": 146.1864143339816,
+              "peak_penalty": 9.094289243256426,
+              "uncertainty_penalty": 72.60289982711437,
+              "evidence_penalty": 5.431364095692422
+            },
+            "is_pareto_optimal": true,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 9.383895751356818,
+            "upper_difference": 5.501713013484249
+          },
+          "d4e32eeba67c5a6da463cc07c34d9554": {
+            "start_time_ist": "2026-12-17T16:00:00+05:30",
+            "end_time_ist": "2026-12-17T18:00:00+05:30",
+            "mean_pm25": 149.18740153961443,
+            "peak_pm25": 162.2626801300027,
+            "lower_bound": 71.28455853248265,
+            "upper_bound": 249.517005849882,
+            "min_evidence_score": 0.4212294757358992,
+            "max_observation_age_hours": 2.0,
+            "reliability": "moderate",
+            "forecast_source": "local_ml_estimate",
+            "forecast_issue_times": [
+              "2026-12-17T07:30:00Z"
+            ],
+            "ranking_score": 250.62896973614926,
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "weighted_mean_station_distance_km": 4.24466718490039,
+            "min_effective_station_count": 1.9375310527356817,
+            "score_breakdown": {
+              "mean_pm25_component": 149.18740153961443,
+              "peak_penalty": 6.53763929519414,
+              "uncertainty_penalty": 89.11622365869968,
+              "evidence_penalty": 5.7877052426410085
+            },
+            "is_pareto_optimal": false,
+            "shared_grid_venue_count": 0,
+            "mean_difference": 12.384882956989657,
+            "upper_difference": 28.986236576683694
+          }
+        },
+        "original_plan": {
+          "status": "comparable",
+          "original_mean_pm25": 145.67884477028963,
+          "absolute_reduction": 8.876326187664858,
+          "predicted_reduction_percent": 6.093078375011342,
+          "reason": null
+        }
+      },
+      "raw_model_output": null,
+      "response": {
+        "recommendation_id": "SItW2pwSGAoxlSrjgMP6aUsZQYn6Mc1Lgj4SbFvkbVo",
+        "candidate_id": "192af693146c58dfaa6c5e09817c1ac4",
+        "summary": "The selected activity window runs from 15:00 to 17:00 IST.",
+        "main_decision_factors": [
+          {
+            "factor": "pollution",
+            "explanation": "Predicted mean PM2.5 is 136.80 \u00b5g/m\u00b3 and the peak is 145.95 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "ranking_cost",
+            "explanation": "The balanced cost is 220.52. The peak, uncertainty and evidence penalties are 4.57, 73.71 and 5.43."
+          },
+          {
+            "factor": "uncertainty",
+            "explanation": "The heuristic window range is 73.10 to 220.53 \u00b5g/m\u00b3."
+          },
+          {
+            "factor": "evidence",
+            "explanation": "The weakest local evidence score is 0.457. The oldest relevant observation age is 2.0 hours. The mean weighted station distance is 3.0 km."
+          }
+        ],
+        "alternative_comparisons": [
+          {
+            "candidate_id": "8b47d3d647a55a298c2f157b54b760ef",
+            "comparison": "This window starts at 14:00 IST and has a predicted mean of 145.68 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +8.88 \u00b5g/m\u00b3. Its upper-bound difference is +2.32 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "875dec102164552f8480988677a0285c",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 146.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +9.38 \u00b5g/m\u00b3. Its upper-bound difference is +5.50 \u00b5g/m\u00b3."
+          },
+          {
+            "candidate_id": "d4e32eeba67c5a6da463cc07c34d9554",
+            "comparison": "This window starts at 16:00 IST and has a predicted mean of 149.19 \u00b5g/m\u00b3. Its predicted mean difference versus the selected window is +12.38 \u00b5g/m\u00b3. Its upper-bound difference is +28.99 \u00b5g/m\u00b3."
+          }
+        ],
+        "original_plan_insight": "The predicted mean reduction from the original plan is +8.88 \u00b5g/m\u00b3. The predicted relative reduction is +6.09%.",
+        "limitations": [
+          "The range is a heuristic summary of hourly bounds.",
+          "The evidence score summarizes monitoring inputs and forecast conditions.",
+          "The heuristic ranges overlap, so the forecasts do not clearly distinguish the alternatives."
+        ],
+        "explanation_source": "deterministic_template",
+        "model_id": "amazon.nova-lite-v1:0",
+        "prompt_version": "phase51-facts-v1",
+        "generation_status": "fallback",
+        "latency_ms": 49.86,
+        "input_tokens": null,
+        "output_tokens": null,
+        "cache_hit": false,
+        "fallback_reason": "provider_timeout"
+      }
+    }
+  ]
+}
