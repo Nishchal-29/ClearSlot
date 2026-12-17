@@ -1,0 +1,409 @@
+{
+  "mode": "live",
+  "status": "executed",
+  "discovery": {
+    "nearby_station_ids": [
+      "openaq:5613",
+      "openaq:10489",
+      "openaq:103",
+      "openaq:4712609",
+      "openaq:8118"
+    ]
+  },
+  "ingestion": [
+    {
+      "station_id": "openaq:235",
+      "status": "ok",
+      "inserted": 120,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm10": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        },
+        "pm25": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": "2026-12-15T07:30:00+00:00",
+      "observation_age_hours": 1.5626510825,
+      "elapsed_ms": 4189.59
+    },
+    {
+      "station_id": "openaq:5551",
+      "status": "ok",
+      "inserted": 120,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm25": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        },
+        "pm10": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": "2026-12-15T07:30:00+00:00",
+      "observation_age_hours": 1.5655934283333333,
+      "elapsed_ms": 3644.94
+    },
+    {
+      "station_id": "openaq:17",
+      "status": "ok",
+      "inserted": 120,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm25": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        },
+        "pm10": {
+          "received": 61,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 60
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": "2026-12-15T07:30:00+00:00",
+      "observation_age_hours": 1.5683917572222223,
+      "elapsed_ms": 4543.71
+    },
+    {
+      "station_id": "openaq:8319",
+      "status": "ok",
+      "inserted": 118,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm25": {
+          "received": 60,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 59
+        },
+        "pm10": {
+          "received": 60,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 59
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": "2026-12-15T07:30:00+00:00",
+      "observation_age_hours": 1.5710585152777778,
+      "elapsed_ms": 4048.38
+    },
+    {
+      "station_id": "openaq:6952",
+      "status": "ok",
+      "inserted": 92,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm10": {
+          "received": 47,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 46
+        },
+        "pm25": {
+          "received": 47,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 46
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": "2026-12-15T07:30:00+00:00",
+      "observation_age_hours": 1.573950501388889,
+      "elapsed_ms": 4488.1
+    },
+    {
+      "station_id": "openaq:412",
+      "status": "ok",
+      "inserted": 0,
+      "duplicates": 0,
+      "revisions": 0,
+      "sensors": {
+        "pm25": {
+          "received": 0,
+          "invalid": 0,
+          "off_model_grid": 0,
+          "accepted": 0
+        }
+      },
+      "errors": {},
+      "latest_pm25_at": null,
+      "observation_age_hours": null,
+      "elapsed_ms": 2014.37
+    }
+  ],
+  "failures": [],
+  "forecasts": {
+    "job_id": "14e9b00c-2fa6-489c-b90d-f25095b587d1",
+    "job_type": "forecast",
+    "execution_at": "2026-12-15T09:04:38.307748+00:00",
+    "forecast_issue_at": "2026-12-15T08:30:00+00:00",
+    "stations": 6,
+    "successes": 0,
+    "abstentions": 6,
+    "cache_hits": 0,
+    "availability_rate": 0.0,
+    "abstention_rate": 1.0,
+    "elapsed_ms": 161.2,
+    "results": [
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:235",
+          "station_name": "Anand Vihar, New Delhi - DPCC",
+          "latitude": 28.646835,
+          "longitude": 77.316032,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.333079Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "awaiting_issue_time",
+          "seen_during_training": true,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "in_domain",
+            "nearest_training_station_km": 0.09,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Measurements arrived after this issue cutoff"
+          ],
+          "input_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "requested_at": "2026-12-15T09:04:38.307846Z",
+        "forecast_age_hours": 0.577307735,
+        "cache_hit": false,
+        "active_forecasts": []
+      },
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:5551",
+          "station_name": "Golden Temple, Amritsar - PPCB",
+          "latitude": 31.62,
+          "longitude": 74.876512,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.321860Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "awaiting_issue_time",
+          "seen_during_training": true,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "in_domain",
+            "nearest_training_station_km": 0.0,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Measurements arrived after this issue cutoff"
+          ],
+          "input_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "requested_at": "2026-12-15T09:04:38.308621Z",
+        "forecast_age_hours": 0.5773079502777778,
+        "cache_hit": false,
+        "active_forecasts": []
+      },
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:17",
+          "station_name": "R K Puram, Delhi - DPCC",
+          "latitude": 28.563262,
+          "longitude": 77.186937,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.370420Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "awaiting_issue_time",
+          "seen_during_training": false,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "in_domain",
+            "nearest_training_station_km": 3.17,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Measurements arrived after this issue cutoff"
+          ],
+          "input_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "requested_at": "2026-12-15T09:04:38.308998Z",
+        "forecast_age_hours": 0.577308055,
+        "cache_hit": false,
+        "active_forecasts": []
+      },
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:8319",
+          "station_name": "Anand Vihar, Hapur - UPPCB",
+          "latitude": 28.725645,
+          "longitude": 77.749675,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.407223Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "awaiting_issue_time",
+          "seen_during_training": false,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "in_domain",
+            "nearest_training_station_km": 29.2,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Measurements arrived after this issue cutoff"
+          ],
+          "input_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "requested_at": "2026-12-15T09:04:38.309026Z",
+        "forecast_age_hours": 0.5773080627777778,
+        "cache_hit": false,
+        "active_forecasts": []
+      },
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:6952",
+          "station_name": "F-Block, Sirsa - HSPCB",
+          "latitude": 29.5364,
+          "longitude": 75.0158,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.417838Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "awaiting_issue_time",
+          "seen_during_training": false,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "near_coverage",
+            "nearest_training_station_km": 130.52,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Measurements arrived after this issue cutoff"
+          ],
+          "input_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "requested_at": "2026-12-15T09:04:38.309043Z",
+        "forecast_age_hours": 0.5773080675000001,
+        "cache_hit": false,
+        "active_forecasts": []
+      },
+      {
+        "forecast": {
+          "schema_version": "1.0",
+          "model_version": "north-india-pm25-v2",
+          "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+          "station_id": "openaq:412",
+          "station_name": "Peenya, Bengaluru - KSPCB",
+          "latitude": 13.0339,
+          "longitude": 77.51321111,
+          "forecast_issue_at": "2026-12-15T08:30:00Z",
+          "generated_at": "2026-12-15T09:04:38.454023Z",
+          "mode": "live",
+          "source": "local_ml",
+          "status": "unsupported_region",
+          "seen_during_training": false,
+          "data_quality": {
+            "last_pm25_at": null,
+            "observation_age_hours": null,
+            "input_completeness": 0.0,
+            "geographical_applicability": "outside_coverage",
+            "nearest_training_station_km": 1213.91,
+            "latest_ingestion_at": null
+          },
+          "uncertainty": {
+            "nominal_interval_coverage": 0.8,
+            "calibration_version": "v2"
+          },
+          "forecasts": [],
+          "warnings": [
+            "Station exceeds the frozen model applicability threshold"
+          ],
+          "input_fingerprint": null
+        },
+        "requested_at": "2026-12-15T09:04:38.309055Z",
+        "forecast_age_hours": 0.5773080708333334,
+        "cache_hit": false,
+        "active_forecasts": []
+      }
+    ]
+  },
+  "provider": {
+    "requests": 30,
+    "failed_requests": 0,
+    "total_ms": 22954.059399999096
+  },
+  "successful_live_forecasts": 0
+}

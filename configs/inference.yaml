@@ -1,0 +1,2 @@
+model: artifacts/north-india-2025-2026/forecast.joblib
+threads: 2

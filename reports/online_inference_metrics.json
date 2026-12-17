@@ -1,0 +1,183 @@
+{
+  "mode": "historical_replay",
+  "dataset": "Recent OpenAQ public archive",
+  "issue_at": "2026-12-11T17:30:00+00:00",
+  "model_version": "north-india-pm25-v2",
+  "artifact_sha256": "b96ecb6a4491a84788b00558b5f7e1f303dd21c53202f4f2d44338251f944136",
+  "artifact_bytes": 504671,
+  "feature_schema_sha256": "556a94df779159122b22cdd6f36534a370c7850e47910159ead2da3743296453",
+  "artifact_schema_version": 2,
+  "feature_count": 50,
+  "model_dependency_versions": {
+    "scikit-learn": "1.8.0",
+    "pandas": "2.3.3",
+    "numpy": "2.4.0",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1",
+    "python": "3.14.2"
+  },
+  "artifact_load_ms": 49.1,
+  "history_and_registry_seed_ms": 2823.23,
+  "api_replay_ms": 841.23,
+  "api_observation_history_ms": 30.67,
+  "resident_memory_mib": 299.06640625,
+  "benchmark": [
+    {
+      "stations": 1,
+      "first_ms": 108.82,
+      "repeated_ms": 14.03,
+      "first_cache_hits": 0,
+      "repeated_cache_hits": 1,
+      "successful_forecasts": 1
+    },
+    {
+      "stations": 5,
+      "first_ms": 440.59,
+      "repeated_ms": 85.11,
+      "first_cache_hits": 0,
+      "repeated_cache_hits": 5,
+      "successful_forecasts": 5
+    },
+    {
+      "stations": 10,
+      "first_ms": 867.72,
+      "repeated_ms": 160.76,
+      "first_cache_hits": 0,
+      "repeated_cache_hits": 10,
+      "successful_forecasts": 10
+    },
+    {
+      "stations": 50,
+      "first_ms": 5012.76,
+      "repeated_ms": 927.45,
+      "first_cache_hits": 0,
+      "repeated_cache_hits": 49,
+      "successful_forecasts": 49
+    }
+  ],
+  "input_rows": 793,
+  "replay_status_counts": {
+    "ok": 5,
+    "stale": 2,
+    "unsupported_region": 1,
+    "insufficient_data": 1
+  },
+  "ingestion": [
+    {
+      "station_id": "openaq:235",
+      "files": [
+        "location-235-20261201.csv.gz",
+        "location-235-20261207.csv.gz",
+        "location-235-20261208.csv.gz",
+        "location-235-20261209.csv.gz",
+        "location-235-20261210.csv.gz",
+        "location-235-20261211.csv.gz"
+      ],
+      "observations": 208,
+      "latest_pm25_at": "2026-12-11T17:30:00+00:00",
+      "inserted": 208,
+      "duplicates": 0,
+      "revisions": 0
+    },
+    {
+      "station_id": "openaq:5551",
+      "files": [
+        "location-5551-20261201.csv.gz",
+        "location-5551-20261207.csv.gz",
+        "location-5551-20261208.csv.gz",
+        "location-5551-20261209.csv.gz",
+        "location-5551-20261210.csv.gz",
+        "location-5551-20261211.csv.gz"
+      ],
+      "observations": 208,
+      "latest_pm25_at": "2026-12-11T17:30:00+00:00",
+      "inserted": 208,
+      "duplicates": 0,
+      "revisions": 0
+    },
+    {
+      "station_id": "openaq:17",
+      "files": [
+        "location-17-20261201.csv.gz",
+        "location-17-20261207.csv.gz",
+        "location-17-20261208.csv.gz",
+        "location-17-20261209.csv.gz",
+        "location-17-20261210.csv.gz",
+        "location-17-20261211.csv.gz"
+      ],
+      "observations": 218,
+      "latest_pm25_at": "2026-12-11T17:30:00+00:00",
+      "inserted": 218,
+      "duplicates": 0,
+      "revisions": 0
+    },
+    {
+      "station_id": "openaq:8319",
+      "files": [
+        "location-8319-20261201.csv.gz",
+        "location-8319-20261207.csv.gz",
+        "location-8319-20261208.csv.gz",
+        "location-8319-20261209.csv.gz",
+        "location-8319-20261210.csv.gz",
+        "location-8319-20261211.csv.gz"
+      ],
+      "observations": 190,
+      "latest_pm25_at": "2026-12-11T06:30:00+00:00",
+      "inserted": 190,
+      "duplicates": 0,
+      "revisions": 0
+    },
+    {
+      "station_id": "openaq:6952",
+      "files": [
+        "location-6952-20261207.csv.gz",
+        "location-6952-20261208.csv.gz",
+        "location-6952-20261209.csv.gz",
+        "location-6952-20261210.csv.gz",
+        "location-6952-20261211.csv.gz"
+      ],
+      "observations": 189,
+      "latest_pm25_at": "2026-12-11T17:30:00+00:00",
+      "inserted": 189,
+      "duplicates": 0,
+      "revisions": 0
+    },
+    {
+      "station_id": "openaq:412",
+      "files": [],
+      "observations": 0,
+      "status": "outside_region_metadata_only"
+    }
+  ],
+  "ready": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_version": "north-india-pm25-v2",
+    "repository_available": true,
+    "provider_configured": false,
+    "horizons": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "errors": []
+  },
+  "provider_requests": {
+    "requests": 0,
+    "failed_requests": 0,
+    "total_ms": 0.0
+  },
+  "live_status": "openaq_key_missing",
+  "total_validation_ms": 12593.37,
+  "real_station_count": 6,
+  "verification": {
+    "automated_tests": 23,
+    "notebook_code_cells": 7,
+    "notebook_outputs": 17,
+    "unauthenticated_http_status": 401,
+    "clean_backend_environment": "verified with installed package and Uvicorn loopback"
+  }
+}

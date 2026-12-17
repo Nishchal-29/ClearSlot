@@ -1,0 +1,17 @@
+spatial:
+  search_radius_km: 50
+  max_contributing_stations: 5
+  max_observation_age_hours: 6
+  preferred_observation_age_hours: 2
+  distance_decay_km: 5
+  freshness_decay_hours: 2
+  spatial_method: robust_weighted
+  max_forecast_horizon_hours: 6
+  minimum_raw_weight: 0.015
+  low_threshold: 0.15
+  moderate_threshold: 0.35
+  high_threshold: 0.65
+  disagreement_multiplier: 0.0
+  distance_margin_per_km: 1.0
+  calibration_version: spatial-conformal-v2
+  interval_padding: {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0}

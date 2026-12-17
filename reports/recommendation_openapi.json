@@ -1,0 +1,1508 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clear Air Window Online Inference",
+    "version": "1.0"
+  },
+  "paths": {
+    "/api/v1/recommendations": {
+      "post": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Rank continuous outdoor activity windows by predicted PM2.5",
+        "description": "Uses one hourly spatial forecast batch. Different forecast sources receive separate rankings.",
+        "operationId": "activity_recommendations_api_v1_recommendations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid venue, duration, or future time constraints"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityWindow": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Time"
+          },
+          "start_time_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time Ist"
+          },
+          "end_time_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Time Ist"
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Name"
+          },
+          "mean_pm25": {
+            "type": "number",
+            "title": "Mean Pm25"
+          },
+          "peak_pm25": {
+            "type": "number",
+            "title": "Peak Pm25"
+          },
+          "cumulative_exposure": {
+            "type": "number",
+            "title": "Cumulative Exposure"
+          },
+          "exposure_unit": {
+            "type": "string",
+            "const": "ug*h/m3",
+            "title": "Exposure Unit",
+            "default": "ug*h/m3"
+          },
+          "lower_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound"
+          },
+          "upper_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Bound"
+          },
+          "min_evidence_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Evidence Score"
+          },
+          "mean_evidence_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Evidence Score"
+          },
+          "max_observation_age_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Observation Age Hours"
+          },
+          "reliability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "moderate",
+                  "low",
+                  "insufficient_evidence"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reliability"
+          },
+          "forecast_completeness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Forecast Completeness",
+            "default": 1
+          },
+          "forecast_source": {
+            "type": "string",
+            "enum": [
+              "local_ml_estimate",
+              "regional_api_fallback",
+              "mixed"
+            ],
+            "title": "Forecast Source"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "forecast_issue_times": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Forecast Issue Times"
+          },
+          "equivalent_location_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Equivalent Location Ids"
+          },
+          "ranking_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking Score"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "start_time",
+          "end_time",
+          "start_time_ist",
+          "end_time_ist",
+          "location_name",
+          "mean_pm25",
+          "peak_pm25",
+          "cumulative_exposure",
+          "lower_bound",
+          "upper_bound",
+          "min_evidence_score",
+          "mean_evidence_score",
+          "max_observation_age_hours",
+          "reliability",
+          "forecast_source",
+          "model_version",
+          "forecast_issue_times"
+        ],
+        "title": "ActivityWindow"
+      },
+      "Contribution": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "observation_age_hours": {
+            "type": "number",
+            "title": "Observation Age Hours"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observed At"
+          },
+          "forecast_issue_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Forecast Issue At"
+          },
+          "geographical_applicability": {
+            "type": "string",
+            "title": "Geographical Applicability"
+          },
+          "seen_during_training": {
+            "type": "boolean",
+            "title": "Seen During Training"
+          },
+          "raw_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Raw Weight"
+          },
+          "normalized_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Normalized Weight"
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "title": "Horizon Hours"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "distance_km",
+          "observation_age_hours",
+          "observed_at",
+          "forecast_issue_at",
+          "geographical_applicability",
+          "seen_during_training",
+          "raw_weight",
+          "normalized_weight",
+          "horizon_hours"
+        ],
+        "title": "Contribution"
+      },
+      "LocationForecast": {
+        "properties": {
+          "horizon_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizon Hours"
+          },
+          "target_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Time"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "forecast_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "local_ml_only",
+              "regional_only"
+            ],
+            "title": "Forecast Mode",
+            "default": "auto"
+          },
+          "location_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Location Id"
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Name"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "local_ml_estimate",
+                  "regional_api_fallback",
+                  "insufficient_evidence"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "mixed"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "partial",
+              "insufficient_evidence",
+              "pending",
+              "unsupported_horizon"
+            ],
+            "title": "Status"
+          },
+          "unit": {
+            "type": "string",
+            "const": "ug/m3",
+            "title": "Unit",
+            "default": "ug/m3"
+          },
+          "forecast_issue_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Forecast Issue At"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "evidence_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence Score"
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "moderate",
+              "low",
+              "insufficient_evidence"
+            ],
+            "title": "Reliability"
+          },
+          "forecasts": {
+            "items": {
+              "$ref": "#/components/schemas/LocationPoint"
+            },
+            "type": "array",
+            "title": "Forecasts"
+          },
+          "contributing_stations": {
+            "items": {
+              "$ref": "#/components/schemas/Contribution"
+            },
+            "type": "array",
+            "title": "Contributing Stations"
+          },
+          "rejected_stations": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "type": "array",
+            "title": "Rejected Stations"
+          },
+          "regional": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionalMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "candidate_station_count": {
+            "type": "integer",
+            "title": "Candidate Station Count",
+            "default": 0
+          },
+          "eligible_station_count": {
+            "type": "integer",
+            "title": "Eligible Station Count",
+            "default": 0
+          },
+          "observation_acquisition": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Observation Acquisition"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "spatial_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spatial Method"
+          },
+          "processing_ms": {
+            "type": "number",
+            "title": "Processing Ms",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "latitude",
+          "longitude",
+          "source",
+          "status",
+          "forecast_issue_at",
+          "generated_at",
+          "evidence_score",
+          "reliability",
+          "forecasts",
+          "contributing_stations",
+          "rejected_stations",
+          "warnings",
+          "requested_at"
+        ],
+        "title": "LocationForecast"
+      },
+      "LocationPoint": {
+        "properties": {
+          "horizon_hours": {
+            "type": "integer",
+            "title": "Horizon Hours"
+          },
+          "valid_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid At"
+          },
+          "valid_at_ist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid At Ist"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "local_ml_estimate",
+              "regional_api_fallback",
+              "insufficient_evidence"
+            ],
+            "title": "Source"
+          },
+          "pm25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pm25"
+          },
+          "lower_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower Bound"
+          },
+          "upper_bound": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Bound"
+          },
+          "evidence_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Evidence Score",
+            "default": 0
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "moderate",
+              "low",
+              "insufficient_evidence"
+            ],
+            "title": "Reliability",
+            "default": "insufficient_evidence"
+          },
+          "disagreement": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disagreement"
+          },
+          "contributing_stations": {
+            "items": {
+              "$ref": "#/components/schemas/Contribution"
+            },
+            "type": "array",
+            "title": "Contributing Stations"
+          },
+          "forecast_issue_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Issue At"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "contributing_station_count": {
+            "type": "integer",
+            "title": "Contributing Station Count",
+            "default": 0
+          },
+          "evidence_features": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Evidence Features"
+          },
+          "uncertainty_calibration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty Calibration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon_hours",
+          "valid_at",
+          "source"
+        ],
+        "title": "LocationPoint"
+      },
+      "OriginalComparison": {
+        "properties": {
+          "original_plan": {
+            "$ref": "#/components/schemas/OriginalPlan"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "comparable",
+              "comparison_limited",
+              "original_unavailable",
+              "recommendation_unavailable"
+            ],
+            "title": "Status"
+          },
+          "original_mean_pm25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Mean Pm25"
+          },
+          "absolute_reduction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute Reduction"
+          },
+          "predicted_reduction_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Reduction Percent"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_plan",
+          "status"
+        ],
+        "title": "OriginalComparison"
+      },
+      "OriginalPlan": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Location Id"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "start_time"
+        ],
+        "title": "OriginalPlan"
+      },
+      "Ranking": {
+        "properties": {
+          "forecast_source": {
+            "type": "string",
+            "enum": [
+              "local_ml_estimate",
+              "regional_api_fallback",
+              "mixed"
+            ],
+            "title": "Forecast Source"
+          },
+          "ranking_strategy_used": {
+            "type": "string",
+            "enum": [
+              "lowest_predicted_pollution",
+              "conservative"
+            ],
+            "title": "Ranking Strategy Used"
+          },
+          "ranking_metric": {
+            "type": "string",
+            "enum": [
+              "mean_pm25",
+              "upper_bound"
+            ],
+            "title": "Ranking Metric"
+          },
+          "comparison_strength": {
+            "type": "string",
+            "enum": [
+              "overlapping_bounds",
+              "nonoverlapping_bounds",
+              "point_estimate_only",
+              "single_window",
+              "equivalent_grid"
+            ],
+            "title": "Comparison Strength"
+          },
+          "uncertainty_overlap": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty Overlap"
+          },
+          "ranking_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ranking Warnings"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/ActivityWindow"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityWindow"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "eligible_window_count": {
+            "type": "integer",
+            "title": "Eligible Window Count"
+          },
+          "original_plan_comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "forecast_source",
+          "ranking_strategy_used",
+          "ranking_metric",
+          "comparison_strength",
+          "ranking_warnings",
+          "recommendation",
+          "alternatives",
+          "eligible_window_count"
+        ],
+        "title": "Ranking"
+      },
+      "RecommendationRequest": {
+        "properties": {
+          "activity_type": {
+            "type": "string",
+            "enum": [
+              "cricket",
+              "football",
+              "running",
+              "walking",
+              "cycling",
+              "outdoor_exercise",
+              "outdoor_event",
+              "other"
+            ],
+            "title": "Activity Type"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "multipleOf": 60.0,
+            "maximum": 660.0,
+            "minimum": 60.0,
+            "title": "Duration Minutes"
+          },
+          "earliest_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest Start"
+          },
+          "latest_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest End"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/Venue"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Locations"
+          },
+          "forecast_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "local_ml_only",
+              "regional_only"
+            ],
+            "title": "Forecast Mode",
+            "default": "auto"
+          },
+          "ranking_strategy": {
+            "type": "string",
+            "enum": [
+              "lowest_predicted_pollution",
+              "conservative"
+            ],
+            "title": "Ranking Strategy",
+            "default": "lowest_predicted_pollution"
+          },
+          "original_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "description": "Maximum alternatives per ranking.",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "activity_type",
+          "duration_minutes",
+          "earliest_start",
+          "latest_end",
+          "locations"
+        ],
+        "title": "RecommendationRequest"
+      },
+      "RecommendationResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "partial_success",
+              "no_feasible_window",
+              "insufficient_forecast_data",
+              "comparison_limited"
+            ],
+            "title": "Status"
+          },
+          "activity_type": {
+            "type": "string",
+            "enum": [
+              "cricket",
+              "football",
+              "running",
+              "walking",
+              "cycling",
+              "outdoor_exercise",
+              "outdoor_event",
+              "other"
+            ],
+            "title": "Activity Type"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes"
+          },
+          "earliest_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest Start"
+          },
+          "latest_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest End"
+          },
+          "earliest_start_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earliest Start Ist"
+          },
+          "latest_end_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Latest End Ist"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "forecast_issue_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Forecast Issue At"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "forecast_mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "local_ml_only",
+              "regional_only"
+            ],
+            "title": "Forecast Mode"
+          },
+          "ranking_strategy": {
+            "type": "string",
+            "enum": [
+              "lowest_predicted_pollution",
+              "conservative"
+            ],
+            "title": "Ranking Strategy"
+          },
+          "ranking_strategy_used": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lowest_predicted_pollution",
+                  "conservative"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking Strategy Used"
+          },
+          "ranking_metric": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mean_pm25",
+                  "upper_bound"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking Metric"
+          },
+          "comparison_scope": {
+            "type": "string",
+            "enum": [
+              "comparable_local_forecasts",
+              "comparable_regional_forecasts",
+              "separate_rankings",
+              "unavailable"
+            ],
+            "title": "Comparison Scope"
+          },
+          "comparison_strength": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "overlapping_bounds",
+                  "nonoverlapping_bounds",
+                  "point_estimate_only",
+                  "single_window",
+                  "equivalent_grid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Strength"
+          },
+          "uncertainty_overlap": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncertainty Overlap"
+          },
+          "unit": {
+            "type": "string",
+            "const": "ug/m3",
+            "title": "Unit",
+            "default": "ug/m3"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityWindow"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "rankings": {
+            "items": {
+              "$ref": "#/components/schemas/Ranking"
+            },
+            "type": "array",
+            "title": "Rankings"
+          },
+          "original_plan_comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecast_series": {
+            "items": {
+              "$ref": "#/components/schemas/LocationForecast"
+            },
+            "type": "array",
+            "title": "Forecast Series"
+          },
+          "evaluated_window_count": {
+            "type": "integer",
+            "title": "Evaluated Window Count",
+            "default": 0
+          },
+          "eligible_window_count": {
+            "type": "integer",
+            "title": "Eligible Window Count",
+            "default": 0
+          },
+          "rejected_windows": {
+            "items": {
+              "$ref": "#/components/schemas/RejectedWindow"
+            },
+            "type": "array",
+            "title": "Rejected Windows"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "processing_ms": {
+            "type": "number",
+            "title": "Processing Ms",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "activity_type",
+          "duration_minutes",
+          "earliest_start",
+          "latest_end",
+          "earliest_start_ist",
+          "latest_end_ist",
+          "requested_at",
+          "forecast_issue_at",
+          "generated_at",
+          "forecast_mode",
+          "ranking_strategy",
+          "comparison_scope",
+          "explanation"
+        ],
+        "title": "RecommendationResponse"
+      },
+      "RegionalMetadata": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "const": "Open-Meteo",
+            "title": "Provider",
+            "default": "Open-Meteo"
+          },
+          "model": {
+            "type": "string",
+            "const": "CAMS Global",
+            "title": "Model",
+            "default": "CAMS Global"
+          },
+          "resolution_km": {
+            "type": "integer",
+            "const": 45,
+            "title": "Resolution Km",
+            "default": 45
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "grid_latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Grid Latitude"
+          },
+          "grid_longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Grid Longitude"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "default": "Copernicus Atmosphere Monitoring Service via Open-Meteo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "retrieved_at",
+          "grid_latitude",
+          "grid_longitude"
+        ],
+        "title": "RegionalMetadata"
+      },
+      "RejectedWindow": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Time"
+          },
+          "start_time_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Time Ist"
+          },
+          "end_time_ist": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Time Ist"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "forecast_unavailable",
+              "source_incompatible",
+              "ranking_metric_unavailable"
+            ],
+            "title": "Reason"
+          },
+          "forecast_completeness": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Forecast Completeness"
+          },
+          "missing_targets": {
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "array",
+            "title": "Missing Targets"
+          },
+          "details": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Details"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "start_time",
+          "end_time",
+          "start_time_ist",
+          "end_time_ist",
+          "reason",
+          "forecast_completeness",
+          "explanation"
+        ],
+        "title": "RejectedWindow"
+      },
+      "Rejection": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "reason",
+          "distance_km"
+        ],
+        "title": "Rejection"
+      },
+      "Venue": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Location Id"
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Name"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "latitude",
+          "longitude"
+        ],
+        "title": "Venue"
+      }
+    }
+  }
+}

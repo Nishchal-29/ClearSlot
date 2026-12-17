@@ -1,0 +1,23 @@
+start_date: "2025-11-25"
+end_date: "2026-11-24"
+timezone: Asia/Kolkata
+station_count: 50
+states: [Delhi, Haryana, Punjab, Uttar Pradesh, Rajasthan, Uttarakhand, Himachal Pradesh, Chandigarh, Jammu and Kashmir]
+min_completeness: 0.75
+min_winter_completeness: 0.70
+max_gap_days: 35
+minimum_spacing_km: 1
+max_per_city: 10
+candidate_multiplier: 3
+chunk_days: 183
+workers: 4
+openaq_backfill:
+  catalogue_url: https://raw.githubusercontent.com/williampsun2007/openaq-data-analysis/main/data/india_stations.json
+  overlap_days: 6
+  minimum_overlap: 60
+  minimum_correlation: 0.90
+  maximum_median_relative_error: 0.18
+  matching_km: 0.8
+cache: data/raw
+metadata: data/metadata
+output: data/processed/north-india-2025-2026.parquet

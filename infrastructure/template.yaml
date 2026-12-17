@@ -1,0 +1,551 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Clear Air Window availability-aware PM2.5 inference
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedPattern: '^[a-z][a-z0-9-]{1,15}$'
+  ImageUri:
+    Type: String
+    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
+  ApiImageUri:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
+  OpenAQSecretArn:
+    Type: String
+    AllowedPattern: '^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$'
+  ScheduleState:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [DISABLED, ENABLED]
+  IngestionCron:
+    Type: String
+    Default: 'cron(20,50 * * * ? *)'
+  ForecastCron:
+    Type: String
+    Default: 'cron(5 * * * ? *)'
+  Cohort:
+    Type: CommaDelimitedList
+    Default: 'openaq:235,openaq:17,openaq:6952'
+    AllowedPattern: '^openaq:[0-9]+$'
+  IngestionCohort:
+    Type: String
+    Default: ''
+    Description: Optional ingestion-only station list with up to five comma-separated OpenAQ IDs
+    AllowedPattern: '^$|^openaq:[0-9]+(,openaq:[0-9]+){0,4}$'
+  AllowedOrigin:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://[A-Za-z0-9.-]+(:[0-9]+)?$'
+  OpenAQRequestsPerMinute:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    MaxValue: 60
+Conditions:
+  HasAllowedOrigin: !Not [!Equals [!Ref AllowedOrigin, '']]
+  HasApiImage: !Not [!Equals [!Ref ApiImageUri, '']]
+  HasIngestionCohort: !Not [!Equals [!Ref IngestionCohort, '']]
+Globals:
+  Function:
+    Architectures: [x86_64]
+    Environment:
+      Variables:
+        APP_ENV: aws
+        STORAGE_BACKEND: dynamodb
+        CLEAR_AIR_ONLINE_CONFIG: configs/aws_inference.yaml
+        DDB_STATIONS_TABLE: !Ref Stations
+        DDB_OBSERVATIONS_TABLE: !Ref Observations
+        DDB_FORECASTS_TABLE: !Ref Forecasts
+        DDB_JOBS_TABLE: !Ref JobRuns
+        OPENAQ_REQUESTS_PER_MINUTE: !Sub '${OpenAQRequestsPerMinute}'
+        OPENAQ_CONCURRENCY: '4'
+        OBSERVATION_RETENTION_DAYS: '30'
+        FORECAST_RETENTION_DAYS: '7'
+    Tags:
+      Project: clear-air-window
+      Environment: !Ref Environment
+Resources:
+  Stations:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clear-air-window-${Environment}-stations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: station_id, AttributeType: S}
+        - {AttributeName: directory, AttributeType: S}
+      KeySchema:
+        - {AttributeName: station_id, KeyType: HASH}
+      GlobalSecondaryIndexes:
+        - IndexName: station-directory
+          KeySchema:
+            - {AttributeName: directory, KeyType: HASH}
+            - {AttributeName: station_id, KeyType: RANGE}
+          Projection: {ProjectionType: KEYS_ONLY}
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  Observations:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clear-air-window-${Environment}-observations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  Forecasts:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clear-air-window-${Environment}-forecasts
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  JobRuns:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clear-air-window-${Environment}-jobs
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: job_type, AttributeType: S}
+        - {AttributeName: run_key, AttributeType: S}
+      KeySchema:
+        - {AttributeName: job_type, KeyType: HASH}
+        - {AttributeName: run_key, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  IngestionLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/clear-air-window-${Environment}-ingestion
+      RetentionInDays: 14
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  ForecastLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/clear-air-window-${Environment}-forecast
+      RetentionInDays: 14
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  ApiLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/clear-air-window-${Environment}-api
+      RetentionInDays: 14
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  HttpLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/apigateway/clear-air-window-${Environment}
+      RetentionInDays: 14
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 5
+        ThrottlingRateLimit: 2
+      AccessLogSettings:
+        DestinationArn: !GetAtt HttpLog.Arn
+        Format: '{"request_id":"$context.requestId","route":"$context.routeKey","status":"$context.status","latency_ms":"$context.responseLatency","integration_error":"$context.integrationErrorMessage"}'
+      CorsConfiguration: !If
+        - HasAllowedOrigin
+        - AllowOrigins: [!Ref AllowedOrigin]
+          AllowMethods: [GET, POST, OPTIONS]
+          AllowHeaders: [Authorization, Content-Type, X-Amz-Date, X-Amz-Security-Token, X-Amz-Content-Sha256, X-Request-ID]
+        - !Ref AWS::NoValue
+      Tags:
+        Project: clear-air-window
+        Environment: !Ref Environment
+  IngestionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ProjectRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/clear-air-window-${Environment}-ingestion:log-stream:*
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+                  - !GetAtt Observations.Arn
+              - Effect: Allow
+                Action: [dynamodb:BatchGetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource:
+                  - !Sub '${Stations.Arn}/index/station-directory'
+                  - !GetAtt Observations.Arn
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+              - Effect: Allow
+                Action: [secretsmanager:GetSecretValue]
+                Resource:
+                  - !Ref OpenAQSecretArn
+              - Effect: Allow
+                Action: [dynamodb:PutItem]
+                Resource:
+                  - !GetAtt Observations.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource:
+                  - !GetAtt JobRuns.Arn
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:LeadingKeys: [ingestion]
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  IngestionFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: IngestionLog
+    Properties:
+      PackageType: Image
+      FunctionName: !Sub clear-air-window-${Environment}-ingestion
+      Role: !GetAtt IngestionRole.Arn
+      ImageUri: !Ref ImageUri
+      ImageConfig:
+        Command: [backend.aws.entrypoints.ingestion_handler]
+      MemorySize: 1024
+      Timeout: 420
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          OPENAQ_SECRET_ARN: !Ref OpenAQSecretArn
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1
+        MaximumEventAgeInSeconds: 900
+  ForecastRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ProjectRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/clear-air-window-${Environment}-forecast:log-stream:*
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [dynamodb:BatchGetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource:
+                  - !Sub '${Stations.Arn}/index/station-directory'
+                  - !GetAtt Observations.Arn
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem]
+                Resource:
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem]
+                Resource:
+                  - !GetAtt JobRuns.Arn
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:LeadingKeys: [forecast]
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  ForecastFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ForecastLog
+    Properties:
+      PackageType: Image
+      FunctionName: !Sub clear-air-window-${Environment}-forecast
+      Role: !GetAtt ForecastRole.Arn
+      ImageUri: !Ref ImageUri
+      ImageConfig:
+        Command: [backend.aws.entrypoints.forecast_handler]
+      MemorySize: 1536
+      Timeout: 95
+      ReservedConcurrentExecutions: 2
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1
+        MaximumEventAgeInSeconds: 900
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ProjectRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/clear-air-window-${Environment}-api:log-stream:*
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [dynamodb:BatchGetItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource:
+                  - !Sub '${Stations.Arn}/index/station-directory'
+                  - !GetAtt Observations.Arn
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt Stations.Arn
+              - Effect: Allow
+                Action: [secretsmanager:GetSecretValue]
+                Resource:
+                  - !Ref OpenAQSecretArn
+              - Effect: Allow
+                Action: [dynamodb:PutItem]
+                Resource:
+                  - !GetAtt Forecasts.Arn
+              - Effect: Allow
+                Action: [lambda:InvokeFunction]
+                Resource:
+                  - !GetAtt IngestionFunction.Arn
+              - Effect: Allow
+                Action: [dynamodb:DescribeTable]
+                Resource:
+                  - !GetAtt Stations.Arn
+                  - !GetAtt Observations.Arn
+                  - !GetAtt Forecasts.Arn
+                  - !GetAtt JobRuns.Arn
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiLog
+    Properties:
+      PackageType: Image
+      FunctionName: !Sub clear-air-window-${Environment}-api
+      Role: !GetAtt ApiRole.Arn
+      ImageUri: !If [HasApiImage, !Ref ApiImageUri, !Ref ImageUri]
+      ImageConfig:
+        Command: [backend.aws.entrypoints.api_handler]
+      MemorySize: 1536
+      Timeout: 28
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          OPENAQ_SECRET_ARN: !Ref OpenAQSecretArn
+          SPATIAL_INGESTION_FUNCTION: !Ref IngestionFunction
+      Events:
+        RestrictedHttp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+  MonitoringSchedules:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub clear-air-window-${Environment}
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn: !GetAtt MonitoringSchedules.Arn
+      Policies:
+        - PolicyName: InvokeProjectJobs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!GetAtt IngestionFunction.Arn, !GetAtt ForecastFunction.Arn]
+      Tags:
+        - {Key: Project, Value: clear-air-window}
+        - {Key: Environment, Value: !Ref Environment}
+  IngestionSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub clear-air-window-${Environment}-ingestion
+      GroupName: !Ref MonitoringSchedules
+      State: !Ref ScheduleState
+      ScheduleExpression: !Ref IngestionCron
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !GetAtt IngestionFunction.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        RetryPolicy:
+          MaximumEventAgeInSeconds: 900
+          MaximumRetryAttempts: 2
+        Input: !Join
+          - ''
+          - - '{"scheduled_at":"<aws.scheduler.scheduled-time>","station_ids":["'
+            - !Join ['","', !If [HasIngestionCohort, !Split [',', !Ref IngestionCohort], !Ref Cohort]]
+            - '"]}'
+  ForecastSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub clear-air-window-${Environment}-forecast
+      GroupName: !Ref MonitoringSchedules
+      State: !Ref ScheduleState
+      ScheduleExpression: !Ref ForecastCron
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !GetAtt ForecastFunction.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        RetryPolicy:
+          MaximumEventAgeInSeconds: 900
+          MaximumRetryAttempts: 2
+        Input: !Join
+          - ''
+          - - '{"scheduled_at":"<aws.scheduler.scheduled-time>","station_ids":["'
+            - !Join ['","', !Ref Cohort]
+            - '"]}'
+  IngestionErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub clear-air-window-${Environment}-ingestion-errors
+      AlarmDescription: Lambda invocation errors in a five-minute window
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref IngestionFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  ForecastErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub clear-air-window-${Environment}-forecast-errors
+      AlarmDescription: Lambda invocation errors in a five-minute window
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref ForecastFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+  ApiErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub clear-air-window-${Environment}-api-errors
+      AlarmDescription: Lambda invocation errors in a five-minute window
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref ApiFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+Outputs:
+  ApiBaseUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${Environment}'
+  StationDirectory:
+    Value: !Ref Stations
+  ObservationTable:
+    Value: !Ref Observations
+  ForecastTable:
+    Value: !Ref Forecasts
+  JobTable:
+    Value: !Ref JobRuns
+  IngestionLambda:
+    Value: !Ref IngestionFunction
+  ForecastLambda:
+    Value: !Ref ForecastFunction
+  ApiLambda:
+    Value: !Ref ApiFunction
+  ScheduleGroup:
+    Value: !Ref MonitoringSchedules
+  IngestionScheduleName:
+    Value: !Sub clear-air-window-${Environment}-ingestion
+  ForecastScheduleName:
+    Value: !Sub clear-air-window-${Environment}-forecast

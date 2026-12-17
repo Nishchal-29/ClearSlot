@@ -1,0 +1,302 @@
+{
+  "unseen_targets": {
+    "methods_all_cases": {
+      "nearest_persistence": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 53.029449395403795,
+        "rmse": 81.41473802727272,
+        "bias": 1.1128204642387485
+      },
+      "spatial_persistence": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 49.66981154218751,
+        "rmse": 76.89244972003075,
+        "bias": -5.456725536816345
+      },
+      "spatial_climatology": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 66.46032663984373,
+        "rmse": 100.68675505680298,
+        "bias": -19.92193213946928
+      },
+      "nearest_ml": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 46.66672106355604,
+        "rmse": 72.12112971177866,
+        "bias": 2.8378468498148277
+      },
+      "equal_ml": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 46.65513098764709,
+        "rmse": 74.25332574888009,
+        "bias": -12.336997244607161
+      },
+      "inverse_ml": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 45.1166977874177,
+        "rmse": 71.57287105512052,
+        "bias": -7.553766541295409
+      },
+      "optimized_spatial_ml": {
+        "cases": 5921,
+        "predictions": 3637,
+        "availability": 0.614254348927546,
+        "abstention": 0.38574565107245395,
+        "mae": 43.95147676942902,
+        "rmse": 68.6372884453451,
+        "bias": -5.311450332293497
+      },
+      "simultaneous_donor_observations": {
+        "cases": 5921,
+        "predictions": 5921,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 40.568338688962434,
+        "rmse": 61.94625357309379,
+        "bias": 5.564624291235273
+      }
+    },
+    "methods_shared_cases": {
+      "nearest_persistence": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 55.703898788475634,
+        "rmse": 84.14223435780161,
+        "bias": 0.31486935928926907
+      },
+      "spatial_persistence": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 51.204372917272806,
+        "rmse": 77.35165818025156,
+        "bias": -7.834089307151253
+      },
+      "spatial_climatology": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 70.51056100025887,
+        "rmse": 105.1541767583471,
+        "bias": -34.9152562087925
+      },
+      "nearest_ml": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 46.96628233759359,
+        "rmse": 71.88729802662385,
+        "bias": 1.3897619438274484
+      },
+      "equal_ml": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 47.67200352780241,
+        "rmse": 74.589438892575,
+        "bias": -19.654534991591554
+      },
+      "inverse_ml": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 45.48377485286104,
+        "rmse": 70.9173940590234,
+        "bias": -12.492145556524585
+      },
+      "optimized_spatial_ml": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 43.95147676942902,
+        "rmse": 68.6372884453451,
+        "bias": -5.311450332293497
+      },
+      "simultaneous_donor_observations": {
+        "cases": 3637,
+        "predictions": 3637,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 39.06989416818424,
+        "rmse": 59.98866539356579,
+        "bias": 4.6319730004965995
+      }
+    }
+  },
+  "seen_targets": {
+    "methods_all_cases": {
+      "nearest_persistence": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 46.018155601733866,
+        "rmse": 74.16334999762688,
+        "bias": -9.810790952664432
+      },
+      "spatial_persistence": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 43.10969481013243,
+        "rmse": 68.93106878663829,
+        "bias": -11.0167480577546
+      },
+      "spatial_climatology": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 42.9091466964018,
+        "rmse": 63.649362094702866,
+        "bias": -8.12858304715641
+      },
+      "nearest_ml": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 40.81545176710919,
+        "rmse": 63.75686771873144,
+        "bias": -3.8833436996334885
+      },
+      "equal_ml": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 35.875255973234474,
+        "rmse": 57.30358469039876,
+        "bias": -6.037709787521397
+      },
+      "inverse_ml": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 36.236826148328404,
+        "rmse": 57.489782290022895,
+        "bias": -5.9090833136057626
+      },
+      "optimized_spatial_ml": {
+        "cases": 23109,
+        "predictions": 2528,
+        "availability": 0.10939460816132243,
+        "abstention": 0.8906053918386776,
+        "mae": 42.15094408634844,
+        "rmse": 59.92498347028388,
+        "bias": -8.44509598977587
+      },
+      "simultaneous_donor_observations": {
+        "cases": 23109,
+        "predictions": 14135,
+        "availability": 0.6116664503007486,
+        "abstention": 0.3883335496992514,
+        "mae": 38.94678772668862,
+        "rmse": 59.21873940775584,
+        "bias": 1.3604957575925118
+      }
+    },
+    "methods_shared_cases": {
+      "nearest_persistence": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 53.29107977996899,
+        "rmse": 76.90697620325085,
+        "bias": -14.287804637528673
+      },
+      "spatial_persistence": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 47.598559009408135,
+        "rmse": 68.53979630570514,
+        "bias": -14.062888269682645
+      },
+      "spatial_climatology": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 56.400458614932255,
+        "rmse": 79.91899433128502,
+        "bias": -13.093552195411595
+      },
+      "nearest_ml": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 47.99607479490139,
+        "rmse": 68.83866475420798,
+        "bias": -8.232628470620549
+      },
+      "equal_ml": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 40.94642137210134,
+        "rmse": 58.69217641703518,
+        "bias": -8.557152880094158
+      },
+      "inverse_ml": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 41.768711024313674,
+        "rmse": 59.7117147240103,
+        "bias": -9.52014157279967
+      },
+      "optimized_spatial_ml": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 42.15094408634844,
+        "rmse": 59.92498347028388,
+        "bias": -8.44509598977587
+      },
+      "simultaneous_donor_observations": {
+        "cases": 2528,
+        "predictions": 2528,
+        "availability": 1.0,
+        "abstention": 0.0,
+        "mae": 39.1096656252413,
+        "rmse": 55.72730279298687,
+        "bias": 0.9637094212359265
+      }
+    }
+  }
+}

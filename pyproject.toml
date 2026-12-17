@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clear-air-window"
+version = "2.0.0"
+description = "Probabilistic station-level PM2.5 forecasting"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+offline = ["pyarrow==23.0.1", "PyYAML==6.0.3"]
+backend = ["fastapi==0.135.1", "httpx==0.28.1", "pydantic==2.12.5", "python-dotenv==1.2.2", "PyYAML==6.0.3", "uvicorn==0.41.0"]
+
+[project.scripts]
+clear-air = "clear_air.__main__:main"
+clear-air-online = "backend.__main__:main"
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements-inference.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["clear_air*", "backend*"]
+namespaces = false

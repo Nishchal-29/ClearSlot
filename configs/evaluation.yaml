@@ -1,0 +1,5 @@
+artifact_dir: artifacts/north-india-2025-2026
+scored: test_predictions.parquet
+history: data/processed/north-india-2025-2026.parquet
+high_pm25_threshold: 150
+uncertainty_weight: 0.5

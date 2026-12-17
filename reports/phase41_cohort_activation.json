@@ -1,0 +1,364 @@
+{
+  "change_set": "phase41-ingestion-cohort-review-20261216-173121",
+  "stack_status": "UPDATE_COMPLETE",
+  "update_request_id": "2a43e019-a436-4ecf-b98d-a056b5cc7816",
+  "forecast_schedule_matches_predeployment": true,
+  "schedules": {
+    "ingestion": {
+      "ActionAfterCompletion": "NONE",
+      "Arn": "arn:aws:scheduler:ap-southeast-2:120507589655:schedule/clear-air-window-dev/clear-air-window-dev-ingestion",
+      "CreationDate": "2026-12-15 20:12:37.577000+05:30",
+      "FlexibleTimeWindow": {
+        "Mode": "OFF"
+      },
+      "GroupName": "clear-air-window-dev",
+      "LastModificationDate": "2026-12-17 00:45:33.452000+05:30",
+      "Name": "clear-air-window-dev-ingestion",
+      "ScheduleExpression": "cron(20,50 * * * ? *)",
+      "ScheduleExpressionTimezone": "Asia/Kolkata",
+      "State": "ENABLED",
+      "Target": {
+        "Arn": "arn:aws:lambda:ap-southeast-2:120507589655:function:clear-air-window-dev-ingestion",
+        "Input": "{\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"station_ids\":[\"openaq:235\",\"openaq:17\",\"openaq:6952\",\"openaq:6929\",\"openaq:8118\"]}",
+        "RetryPolicy": {
+          "MaximumEventAgeInSeconds": 900,
+          "MaximumRetryAttempts": 2
+        },
+        "RoleArn": "arn:aws:iam::120507589655:role/clear-air-window-dev-ScheduleRole-LS9MGn5m6fEN"
+      }
+    },
+    "forecast": {
+      "ActionAfterCompletion": "NONE",
+      "Arn": "arn:aws:scheduler:ap-southeast-2:120507589655:schedule/clear-air-window-dev/clear-air-window-dev-forecast",
+      "CreationDate": "2026-12-15 20:12:37.483000+05:30",
+      "FlexibleTimeWindow": {
+        "Mode": "OFF"
+      },
+      "GroupName": "clear-air-window-dev",
+      "LastModificationDate": "2026-12-16 00:37:30.369000+05:30",
+      "Name": "clear-air-window-dev-forecast",
+      "ScheduleExpression": "cron(5 * * * ? *)",
+      "ScheduleExpressionTimezone": "Asia/Kolkata",
+      "State": "ENABLED",
+      "Target": {
+        "Arn": "arn:aws:lambda:ap-southeast-2:120507589655:function:clear-air-window-dev-forecast",
+        "Input": "{\"scheduled_at\":\"<aws.scheduler.scheduled-time>\",\"station_ids\":[\"openaq:235\",\"openaq:17\",\"openaq:6952\"]}",
+        "RetryPolicy": {
+          "MaximumEventAgeInSeconds": 900,
+          "MaximumRetryAttempts": 2
+        },
+        "RoleArn": "arn:aws:iam::120507589655:role/clear-air-window-dev-ScheduleRole-LS9MGn5m6fEN"
+      }
+    }
+  },
+  "bootstrap_observations": [
+    {
+      "station_id": "openaq:6929",
+      "sensors": {
+        "pm25": 12235047,
+        "pm10": 12235046
+      },
+      "last_fetch_at": "2026-12-16T19:14:54.490888+00:00",
+      "latest_observed_ist": "2026-12-16T23:00:00+05:30",
+      "latest_available_ist": "2026-12-17T00:44:51.732317+05:30",
+      "age_hours": 1.7560239188888889,
+      "usable_pm25_rows": 61
+    },
+    {
+      "station_id": "openaq:8118",
+      "sensors": {
+        "pm25": 23534
+      },
+      "last_fetch_at": "2026-12-16T19:14:57.111230+00:00",
+      "latest_observed_ist": "2026-12-17T00:00:00+05:30",
+      "latest_available_ist": "2026-12-17T00:44:55.790570+05:30",
+      "age_hours": 0.7560239188888889,
+      "usable_pm25_rows": 70
+    }
+  ],
+  "bootstrap_audit": {
+    "job_id": "phase41-cohort-bootstrap-88d74802c64d",
+    "job_type": "ingestion",
+    "execution_at": "2026-12-16T19:14:49.277022+00:00",
+    "stations": 2,
+    "successes": 2,
+    "partial": 0,
+    "failures": 0,
+    "provider": {
+      "requests": 3,
+      "failed_requests": 0,
+      "total_ms": 3110.218395999993
+    },
+    "elapsed_ms": 7847.26,
+    "results": [
+      {
+        "station_id": "openaq:6929",
+        "status": "ok",
+        "inserted": 122,
+        "duplicates": 0,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 61,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 61
+          },
+          "pm10": {
+            "received": 61,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 61
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.7470227477777778,
+        "elapsed_ms": 5226.86
+      },
+      {
+        "station_id": "openaq:8118",
+        "status": "ok",
+        "inserted": 70,
+        "duplicates": 0,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 71,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 70
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T18:30:00+00:00",
+        "observation_age_hours": 0.7470327230555556,
+        "elapsed_ms": 7846.9
+      }
+    ]
+  },
+  "automatic_ingestion_verified": true,
+  "scheduled_job": {
+    "job_id": "scheduled-20261216T192000Z",
+    "job_type": "ingestion",
+    "execution_at": "2026-12-16T19:20:25.651977+00:00",
+    "stations": 5,
+    "successes": 5,
+    "partial": 0,
+    "failures": 0,
+    "provider": {
+      "requests": 9,
+      "failed_requests": 0,
+      "total_ms": 5206.852529000002
+    },
+    "elapsed_ms": 16424.16,
+    "results": [
+      {
+        "station_id": "openaq:235",
+        "status": "ok",
+        "inserted": 2,
+        "duplicates": 13,
+        "revisions": 1,
+        "sensors": {
+          "pm10": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          },
+          "pm25": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.840460856111111,
+        "elapsed_ms": 2861.07
+      },
+      {
+        "station_id": "openaq:17",
+        "status": "ok",
+        "inserted": 2,
+        "duplicates": 14,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          },
+          "pm10": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.8404802636111113,
+        "elapsed_ms": 6862.08
+      },
+      {
+        "station_id": "openaq:6952",
+        "status": "ok",
+        "inserted": 2,
+        "duplicates": 12,
+        "revisions": 2,
+        "sensors": {
+          "pm10": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          },
+          "pm25": {
+            "received": 8,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 8
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.8412551483333333,
+        "elapsed_ms": 8034.86
+      },
+      {
+        "station_id": "openaq:6929",
+        "status": "ok",
+        "inserted": 0,
+        "duplicates": 14,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 7,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 7
+          },
+          "pm10": {
+            "received": 7,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 7
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.8423663658333334,
+        "elapsed_ms": 7969.5
+      },
+      {
+        "station_id": "openaq:8118",
+        "status": "ok",
+        "inserted": 0,
+        "duplicates": 6,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 6,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 6
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T18:30:00+00:00",
+        "observation_age_hours": 0.8434866877777778,
+        "elapsed_ms": 5527.49
+      }
+    ],
+    "scheduled_at": "2026-12-16T19:20:00+00:00"
+  },
+  "cloudwatch": {
+    "job_finished": {
+      "event": "job_finished",
+      "job_id": "scheduled-20261216T192000Z",
+      "job_type": "ingestion",
+      "execution_at": "2026-12-16T19:20:25.651977+00:00",
+      "stations": 5,
+      "successes": 5,
+      "partial": 0,
+      "failures": 0,
+      "provider": {
+        "requests": 9,
+        "failed_requests": 0,
+        "total_ms": 5206.852529000002
+      },
+      "elapsed_ms": 16424.16,
+      "scheduled_at": "2026-12-16T19:20:00+00:00",
+      "request_id": "eb6b22e4-60cb-4624-b558-c64650cf86d1"
+    },
+    "stations": [
+      {
+        "event": "station_ingestion",
+        "station_id": "openaq:6929",
+        "status": "ok",
+        "inserted": 0,
+        "duplicates": 14,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 7,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 7
+          },
+          "pm10": {
+            "received": 7,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 7
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T17:30:00+00:00",
+        "observation_age_hours": 1.8423663658333334,
+        "elapsed_ms": 7969.5,
+        "request_id": "eb6b22e4-60cb-4624-b558-c64650cf86d1"
+      },
+      {
+        "event": "station_ingestion",
+        "station_id": "openaq:8118",
+        "status": "ok",
+        "inserted": 0,
+        "duplicates": 6,
+        "revisions": 0,
+        "sensors": {
+          "pm25": {
+            "received": 6,
+            "invalid": 0,
+            "off_model_grid": 0,
+            "accepted": 6
+          }
+        },
+        "errors": {},
+        "latest_pm25_at": "2026-12-16T18:30:00+00:00",
+        "observation_age_hours": 0.8434866877777778,
+        "elapsed_ms": 5527.49,
+        "request_id": "eb6b22e4-60cb-4624-b558-c64650cf86d1"
+      }
+    ]
+  },
+  "scheduled_observations": [
+    {
+      "station_id": "openaq:6929",
+      "last_fetch_ist": "2026-12-17T00:50:40.472312+05:30",
+      "latest_observed_ist": "2026-12-16T23:00:00+05:30",
+      "latest_available_ist": "2026-12-17T00:44:51.732317+05:30",
+      "age_hours": 1.8593220422222223
+    },
+    {
+      "station_id": "openaq:8118",
+      "last_fetch_ist": "2026-12-17T00:50:42.063390+05:30",
+      "latest_observed_ist": "2026-12-17T00:00:00+05:30",
+      "latest_available_ist": "2026-12-17T00:44:55.790570+05:30",
+      "age_hours": 0.8595355716666667
+    }
+  ]
+}

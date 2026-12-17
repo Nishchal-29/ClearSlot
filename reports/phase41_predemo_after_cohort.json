@@ -1,0 +1,690 @@
+{
+  "checked_at": "2026-12-16T19:21:43.101696+00:00",
+  "issue_ist": "2026-12-17T00:00:00+05:30",
+  "target_ist": "2026-12-17T02:00:00+05:30",
+  "ready": {
+    "status": "ok",
+    "model_loaded": true,
+    "model_version": "north-india-pm25-v2",
+    "repository_available": true,
+    "provider_configured": true,
+    "horizons": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "errors": []
+  },
+  "api_image_uri": "120507589655.dkr.ecr.ap-southeast-2.amazonaws.com/clear-air-window-dev@sha256:06d1e46bc7d5b4782cc6603448d8ca06649f4ad42c0cb43de722d97bf7de0d57",
+  "schedule_states": {
+    "ingestion": "ENABLED",
+    "forecast": "ENABLED"
+  },
+  "cohort": [
+    {
+      "station_id": "openaq:235",
+      "latitude": 28.646835,
+      "longitude": 77.316032,
+      "scheduled_ingestion": true,
+      "scheduled_forecast": true,
+      "usable_pm25_rows_at_issue": 60,
+      "latest_observed_at": "2026-12-16T16:30:00+00:00",
+      "latest_available_at": "2026-12-16T18:20:30.218198+00:00",
+      "freshness_hours": 2.861972693333333,
+      "within_six_hours": true,
+      "last_ingestion_at": "2026-12-16T19:20:28.496729+00:00",
+      "model_applicability": "in_domain",
+      "current_issue_forecast": true,
+      "latest_forecast_issue": "2026-12-16T18:30:00+00:00",
+      "active_model_forecast": true
+    },
+    {
+      "station_id": "openaq:17",
+      "latitude": 28.563262,
+      "longitude": 77.186937,
+      "scheduled_ingestion": true,
+      "scheduled_forecast": true,
+      "usable_pm25_rows_at_issue": 60,
+      "latest_observed_at": "2026-12-16T16:30:00+00:00",
+      "latest_available_at": "2026-12-16T18:20:31.805417+00:00",
+      "freshness_hours": 2.861972693333333,
+      "within_six_hours": true,
+      "last_ingestion_at": "2026-12-16T19:20:32.499384+00:00",
+      "model_applicability": "in_domain",
+      "current_issue_forecast": true,
+      "latest_forecast_issue": "2026-12-16T18:30:00+00:00",
+      "active_model_forecast": true
+    },
+    {
+      "station_id": "openaq:6952",
+      "latitude": 29.5364,
+      "longitude": 75.0158,
+      "scheduled_ingestion": true,
+      "scheduled_forecast": true,
+      "usable_pm25_rows_at_issue": 60,
+      "latest_observed_at": "2026-12-16T16:30:00+00:00",
+      "latest_available_at": "2026-12-16T18:20:36.222721+00:00",
+      "freshness_hours": 2.861972693333333,
+      "within_six_hours": true,
+      "last_ingestion_at": "2026-12-16T19:20:36.533785+00:00",
+      "model_applicability": "near_coverage",
+      "current_issue_forecast": true,
+      "latest_forecast_issue": "2026-12-16T18:30:00+00:00",
+      "active_model_forecast": true
+    },
+    {
+      "station_id": "openaq:6929",
+      "latitude": 28.611281,
+      "longitude": 77.237738,
+      "scheduled_ingestion": true,
+      "scheduled_forecast": false,
+      "usable_pm25_rows_at_issue": 0,
+      "latest_observed_at": null,
+      "latest_available_at": null,
+      "freshness_hours": null,
+      "within_six_hours": false,
+      "last_ingestion_at": "2026-12-16T19:20:40.472312+00:00",
+      "model_applicability": null,
+      "current_issue_forecast": false,
+      "latest_forecast_issue": null,
+      "active_model_forecast": false
+    },
+    {
+      "station_id": "openaq:8118",
+      "latitude": 28.63576,
+      "longitude": 77.22445,
+      "scheduled_ingestion": true,
+      "scheduled_forecast": false,
+      "usable_pm25_rows_at_issue": 0,
+      "latest_observed_at": null,
+      "latest_available_at": null,
+      "freshness_hours": null,
+      "within_six_hours": false,
+      "last_ingestion_at": "2026-12-16T19:20:42.063390+00:00",
+      "model_applicability": null,
+      "current_issue_forecast": false,
+      "latest_forecast_issue": null,
+      "active_model_forecast": false
+    }
+  ],
+  "checks": [
+    {
+      "venue_id": "anand-vihar",
+      "request_path": "/api/v1/locations/forecast",
+      "request": {
+        "location_id": "anand-vihar",
+        "location_name": "Anand Vihar demo venue",
+        "latitude": 28.647,
+        "longitude": 77.315,
+        "forecast_mode": "local_ml_only",
+        "target_time": "2026-12-17T02:00:00+05:30"
+      },
+      "http_status": 200,
+      "request_id": "c3b85176-0619-4d6e-8b1f-7c338359632f",
+      "latency_ms": 4572.41,
+      "expected_source": "local_ml_estimate",
+      "passed": true,
+      "errors": [],
+      "response": {
+        "horizon_hours": null,
+        "target_time": "2026-12-16T20:30:00Z",
+        "start_time": null,
+        "end_time": null,
+        "forecast_mode": "local_ml_only",
+        "location_id": "anand-vihar",
+        "location_name": "Anand Vihar demo venue",
+        "latitude": 28.647,
+        "longitude": 77.315,
+        "source": "local_ml_estimate",
+        "status": "success",
+        "unit": "ug/m3",
+        "forecast_issue_at": "2026-12-16T18:30:00Z",
+        "generated_at": "2026-12-16T19:22:05.606989Z",
+        "evidence_score": 0.4212135212393738,
+        "reliability": "moderate",
+        "forecasts": [
+          {
+            "horizon_hours": 2,
+            "valid_at": "2026-12-16T20:30:00Z",
+            "valid_at_ist": "2026-12-17T02:00:00+05:30",
+            "source": "local_ml_estimate",
+            "pm25": 203.9623355733277,
+            "lower_bound": 144.65806757935704,
+            "upper_bound": 243.69573546004338,
+            "evidence_score": 0.4212135212393738,
+            "reliability": "moderate",
+            "disagreement": 9.116217556095163,
+            "contributing_stations": [
+              {
+                "station_id": "openaq:235",
+                "station_name": "Anand Vihar, New Delhi - DPCC",
+                "distance_km": 0.10236409574607884,
+                "observation_age_hours": 2.0,
+                "observed_at": "2026-12-16T16:30:00Z",
+                "forecast_issue_at": "2026-12-16T18:30:00Z",
+                "geographical_applicability": "in_domain",
+                "seen_during_training": true,
+                "raw_weight": 0.3604244842808347,
+                "normalized_weight": 0.8492862602674056,
+                "horizon_hours": 2,
+                "cache_hit": true
+              },
+              {
+                "station_id": "openaq:6960",
+                "station_name": "Patparganj, Delhi - DPCC",
+                "distance_km": 3.747434239346258,
+                "observation_age_hours": 4.0,
+                "observed_at": "2026-12-16T14:30:00Z",
+                "forecast_issue_at": "2026-12-16T18:30:00Z",
+                "geographical_applicability": "in_domain",
+                "seen_during_training": false,
+                "raw_weight": 0.06396067434324543,
+                "normalized_weight": 0.15071373973259447,
+                "horizon_hours": 2,
+                "cache_hit": true
+              }
+            ],
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "model_version": "north-india-pm25-v2",
+            "reason": null,
+            "fallback_reason": null,
+            "contributing_station_count": 2,
+            "evidence_features": {
+              "nearest_station_distance_km": 0.10236409574607884,
+              "weighted_mean_distance_km": 0.651726248675687,
+              "maximum_raw_station_weight": 0.3604244842808347,
+              "mean_observation_age_hours": 3.0,
+              "forecast_age_hours": 0.0,
+              "contributing_station_count": 2.0,
+              "effective_station_count": 1.3440828000005318,
+              "weighted_prediction_disagreement": 9.116217556095163,
+              "forecast_horizon_hours": 2.0,
+              "geographical_applicability": "in_domain"
+            },
+            "uncertainty_calibration": "spatial-conformal-v2"
+          }
+        ],
+        "contributing_stations": [
+          {
+            "station_id": "openaq:235",
+            "station_name": "Anand Vihar, New Delhi - DPCC",
+            "distance_km": 0.10236409574607884,
+            "observation_age_hours": 2.0,
+            "observed_at": "2026-12-16T16:30:00Z",
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "geographical_applicability": "in_domain",
+            "seen_during_training": true,
+            "raw_weight": 0.3604244842808347,
+            "normalized_weight": 0.8492862602674056,
+            "horizon_hours": 2,
+            "cache_hit": true
+          },
+          {
+            "station_id": "openaq:6960",
+            "station_name": "Patparganj, Delhi - DPCC",
+            "distance_km": 3.747434239346258,
+            "observation_age_hours": 4.0,
+            "observed_at": "2026-12-16T14:30:00Z",
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "geographical_applicability": "in_domain",
+            "seen_during_training": false,
+            "raw_weight": 0.06396067434324543,
+            "normalized_weight": 0.15071373973259447,
+            "horizon_hours": 2,
+            "cache_hit": true
+          }
+        ],
+        "rejected_stations": [
+          {
+            "station_id": "openaq:8118",
+            "reason": "candidate_limit",
+            "distance_km": 8.924625044630826
+          },
+          {
+            "station_id": "openaq:17",
+            "reason": "candidate_limit",
+            "distance_km": 15.588313586696035
+          },
+          {
+            "station_id": "openaq:10487",
+            "reason": "insufficient_data",
+            "distance_km": 0.10236409574607884
+          },
+          {
+            "station_id": "openaq:5509",
+            "reason": "insufficient_data",
+            "distance_km": 0.10495654438165859
+          },
+          {
+            "station_id": "openaq:5753",
+            "reason": "insufficient_data",
+            "distance_km": 2.4289609009815805
+          },
+          {
+            "station_id": "openaq:6938",
+            "reason": "insufficient_data",
+            "distance_km": 2.8180199140347724
+          },
+          {
+            "station_id": "openaq:5742",
+            "reason": "insufficient_data",
+            "distance_km": 3.454681079929072
+          },
+          {
+            "station_id": "openaq:5759",
+            "reason": "insufficient_data",
+            "distance_km": 3.7920120116831106
+          },
+          {
+            "station_id": "openaq:6359",
+            "reason": "insufficient_data",
+            "distance_km": 3.990159025355942
+          },
+          {
+            "station_id": "openaq:6929",
+            "reason": "awaiting_issue_time",
+            "distance_km": 8.522827643468753
+          }
+        ],
+        "regional": null,
+        "warnings": [
+          "Spatial estimates use nearby station forecasts. Bounds are heuristic ranges."
+        ],
+        "requested_at": "2026-12-16T19:22:02.854226Z",
+        "candidate_station_count": 12,
+        "eligible_station_count": 2,
+        "observation_acquisition": {
+          "openaq:10487": "queued",
+          "openaq:5509": "queued"
+        },
+        "model_version": "north-india-pm25-v2",
+        "spatial_method": "robust_weighted",
+        "processing_ms": 2752.702196000001
+      }
+    },
+    {
+      "venue_id": "rk-puram",
+      "request_path": "/api/v1/locations/forecast",
+      "request": {
+        "location_id": "rk-puram",
+        "location_name": "R K Puram demo venue",
+        "latitude": 28.566,
+        "longitude": 77.176,
+        "forecast_mode": "local_ml_only",
+        "target_time": "2026-12-17T02:00:00+05:30"
+      },
+      "http_status": 200,
+      "request_id": "85fffd68-5b34-46e5-9e83-76d1a86fee60",
+      "latency_ms": 6796.4,
+      "expected_source": "local_ml_estimate",
+      "passed": true,
+      "errors": [],
+      "response": {
+        "horizon_hours": null,
+        "target_time": "2026-12-16T20:30:00Z",
+        "start_time": null,
+        "end_time": null,
+        "forecast_mode": "local_ml_only",
+        "location_id": "rk-puram",
+        "location_name": "R K Puram demo venue",
+        "latitude": 28.566,
+        "longitude": 77.176,
+        "source": "local_ml_estimate",
+        "status": "success",
+        "unit": "ug/m3",
+        "forecast_issue_at": "2026-12-16T18:30:00Z",
+        "generated_at": "2026-12-16T19:22:15.632592Z",
+        "evidence_score": 0.37393078453709383,
+        "reliability": "moderate",
+        "forecasts": [
+          {
+            "horizon_hours": 2,
+            "valid_at": "2026-12-16T20:30:00Z",
+            "valid_at_ist": "2026-12-17T02:00:00+05:30",
+            "source": "local_ml_estimate",
+            "pm25": 245.77550821553783,
+            "lower_bound": 179.24821071317376,
+            "upper_bound": 310.20931044969984,
+            "evidence_score": 0.37393078453709383,
+            "reliability": "moderate",
+            "disagreement": 18.284474879648748,
+            "contributing_stations": [
+              {
+                "station_id": "openaq:17",
+                "station_name": "R K Puram, Delhi - DPCC",
+                "distance_km": 1.110652897442553,
+                "observation_age_hours": 2.0,
+                "observed_at": "2026-12-16T16:30:00Z",
+                "forecast_issue_at": "2026-12-16T18:30:00Z",
+                "geographical_applicability": "in_domain",
+                "seen_during_training": false,
+                "raw_weight": 0.2946018251896714,
+                "normalized_weight": 0.8709541710868416,
+                "horizon_hours": 2,
+                "cache_hit": true
+              },
+              {
+                "station_id": "openaq:235",
+                "station_name": "Anand Vihar, New Delhi - DPCC",
+                "distance_km": 16.36045549004519,
+                "observation_age_hours": 2.0,
+                "observed_at": "2026-12-16T16:30:00Z",
+                "forecast_issue_at": "2026-12-16T18:30:00Z",
+                "geographical_applicability": "in_domain",
+                "seen_during_training": true,
+                "raw_weight": 0.013952576422134958,
+                "normalized_weight": 0.08746423001464466,
+                "horizon_hours": 2,
+                "cache_hit": true
+              },
+              {
+                "station_id": "openaq:6960",
+                "station_name": "Patparganj, Delhi - DPCC",
+                "distance_km": 12.61393707435113,
+                "observation_age_hours": 4.0,
+                "observed_at": "2026-12-16T14:30:00Z",
+                "forecast_issue_at": "2026-12-16T18:30:00Z",
+                "geographical_applicability": "in_domain",
+                "seen_during_training": false,
+                "raw_weight": 0.010858713704905062,
+                "normalized_weight": 0.04158159889851369,
+                "horizon_hours": 2,
+                "cache_hit": true
+              }
+            ],
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "model_version": "north-india-pm25-v2",
+            "reason": null,
+            "fallback_reason": null,
+            "contributing_station_count": 3,
+            "evidence_features": {
+              "nearest_station_distance_km": 1.110652897442553,
+              "weighted_mean_distance_km": 2.922790087739706,
+              "maximum_raw_station_weight": 0.2946018251896714,
+              "mean_observation_age_hours": 2.6666666666666665,
+              "forecast_age_hours": 0.0,
+              "contributing_station_count": 3.0,
+              "effective_station_count": 1.302184746001848,
+              "weighted_prediction_disagreement": 18.284474879648748,
+              "forecast_horizon_hours": 2.0,
+              "geographical_applicability": "in_domain"
+            },
+            "uncertainty_calibration": "spatial-conformal-v2"
+          }
+        ],
+        "contributing_stations": [
+          {
+            "station_id": "openaq:17",
+            "station_name": "R K Puram, Delhi - DPCC",
+            "distance_km": 1.110652897442553,
+            "observation_age_hours": 2.0,
+            "observed_at": "2026-12-16T16:30:00Z",
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "geographical_applicability": "in_domain",
+            "seen_during_training": false,
+            "raw_weight": 0.2946018251896714,
+            "normalized_weight": 0.8709541710868416,
+            "horizon_hours": 2,
+            "cache_hit": true
+          },
+          {
+            "station_id": "openaq:235",
+            "station_name": "Anand Vihar, New Delhi - DPCC",
+            "distance_km": 16.36045549004519,
+            "observation_age_hours": 2.0,
+            "observed_at": "2026-12-16T16:30:00Z",
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "geographical_applicability": "in_domain",
+            "seen_during_training": true,
+            "raw_weight": 0.013952576422134958,
+            "normalized_weight": 0.08746423001464466,
+            "horizon_hours": 2,
+            "cache_hit": true
+          },
+          {
+            "station_id": "openaq:6960",
+            "station_name": "Patparganj, Delhi - DPCC",
+            "distance_km": 12.61393707435113,
+            "observation_age_hours": 4.0,
+            "observed_at": "2026-12-16T14:30:00Z",
+            "forecast_issue_at": "2026-12-16T18:30:00Z",
+            "geographical_applicability": "in_domain",
+            "seen_during_training": false,
+            "raw_weight": 0.010858713704905062,
+            "normalized_weight": 0.04158159889851369,
+            "horizon_hours": 2,
+            "cache_hit": true
+          }
+        ],
+        "rejected_stations": [
+          {
+            "station_id": "openaq:6359",
+            "reason": "candidate_limit",
+            "distance_km": 17.790994762179082
+          },
+          {
+            "station_id": "openaq:6938",
+            "reason": "candidate_limit",
+            "distance_km": 18.01655326544311
+          },
+          {
+            "station_id": "openaq:6929",
+            "reason": "awaiting_issue_time",
+            "distance_km": 7.854164600950104
+          },
+          {
+            "station_id": "openaq:8118",
+            "reason": "awaiting_issue_time",
+            "distance_km": 9.08534691325537
+          },
+          {
+            "station_id": "openaq:5742",
+            "reason": "insufficient_data",
+            "distance_km": 12.836538038120704
+          },
+          {
+            "station_id": "openaq:10487",
+            "reason": "insufficient_data",
+            "distance_km": 16.36045549004519
+          },
+          {
+            "station_id": "openaq:5509",
+            "reason": "insufficient_data",
+            "distance_km": 16.39052234561264
+          },
+          {
+            "station_id": "openaq:5759",
+            "reason": "insufficient_data",
+            "distance_km": 17.272712586867733
+          },
+          {
+            "station_id": "openaq:5753",
+            "reason": "insufficient_data",
+            "distance_km": 17.598318885815072
+          }
+        ],
+        "regional": null,
+        "warnings": [
+          "open_aq_discovery_timed_out",
+          "Spatial estimates use nearby station forecasts. Bounds are heuristic ranges."
+        ],
+        "requested_at": "2026-12-16T19:22:10.393629Z",
+        "candidate_station_count": 12,
+        "eligible_station_count": 3,
+        "observation_acquisition": {
+          "openaq:5742": "queued",
+          "openaq:10487": "cooldown"
+        },
+        "model_version": "north-india-pm25-v2",
+        "spatial_method": "robust_weighted",
+        "processing_ms": 5238.926782999996
+      }
+    },
+    {
+      "venue_id": "dhanbad",
+      "request_path": "/api/v1/locations/forecast",
+      "request": {
+        "location_id": "dhanbad",
+        "location_name": "IIT (ISM) Dhanbad",
+        "latitude": 23.814,
+        "longitude": 86.441,
+        "forecast_mode": "auto",
+        "target_time": "2026-12-17T02:00:00+05:30"
+      },
+      "http_status": 200,
+      "request_id": "19e80688-3523-4a40-aced-363ef7863dec",
+      "latency_ms": 2620.32,
+      "expected_source": "regional_api_fallback",
+      "passed": true,
+      "errors": [],
+      "response": {
+        "horizon_hours": null,
+        "target_time": "2026-12-16T20:30:00Z",
+        "start_time": null,
+        "end_time": null,
+        "forecast_mode": "auto",
+        "location_id": "dhanbad",
+        "location_name": "IIT (ISM) Dhanbad",
+        "latitude": 23.814,
+        "longitude": 86.441,
+        "source": "regional_api_fallback",
+        "status": "success",
+        "unit": "ug/m3",
+        "forecast_issue_at": "2026-12-16T18:30:00Z",
+        "generated_at": "2026-12-16T19:22:22.475473Z",
+        "evidence_score": 0.0,
+        "reliability": "insufficient_evidence",
+        "forecasts": [
+          {
+            "horizon_hours": 2,
+            "valid_at": "2026-12-16T20:30:00Z",
+            "valid_at_ist": "2026-12-17T02:00:00+05:30",
+            "source": "regional_api_fallback",
+            "pm25": 85.1,
+            "lower_bound": null,
+            "upper_bound": null,
+            "evidence_score": 0.0,
+            "reliability": "insufficient_evidence",
+            "disagreement": null,
+            "contributing_stations": [],
+            "forecast_issue_at": null,
+            "model_version": null,
+            "reason": null,
+            "fallback_reason": "unsupported_model_region",
+            "contributing_station_count": 0,
+            "evidence_features": {},
+            "uncertainty_calibration": null
+          }
+        ],
+        "contributing_stations": [],
+        "rejected_stations": [],
+        "regional": {
+          "provider": "Open-Meteo",
+          "model": "CAMS Global",
+          "resolution_km": 45,
+          "retrieved_at": "2026-12-16T19:22:22.475241Z",
+          "grid_latitude": 23.800003,
+          "grid_longitude": 86.399994,
+          "attribution": "Copernicus Atmosphere Monitoring Service via Open-Meteo"
+        },
+        "warnings": [
+          "unsupported_model_region",
+          "Local station evidence was insufficient for at least one requested hour.",
+          "CAMS Global represents regional conditions. Nearby venues can share one grid cell."
+        ],
+        "requested_at": "2026-12-16T19:22:21.346659Z",
+        "candidate_station_count": 0,
+        "eligible_station_count": 0,
+        "observation_acquisition": {},
+        "model_version": null,
+        "spatial_method": null,
+        "processing_ms": 1128.7160970000016
+      }
+    },
+    {
+      "venue_id": "bengaluru",
+      "request_path": "/api/v1/locations/forecast",
+      "request": {
+        "location_id": "bengaluru",
+        "location_name": "Bengaluru demo venue",
+        "latitude": 12.976,
+        "longitude": 77.599,
+        "forecast_mode": "auto",
+        "target_time": "2026-12-17T02:00:00+05:30"
+      },
+      "http_status": 200,
+      "request_id": "abd48681-c5eb-4cf4-b33c-ad3b95298263",
+      "latency_ms": 2664.76,
+      "expected_source": "regional_api_fallback",
+      "passed": true,
+      "errors": [],
+      "response": {
+        "horizon_hours": null,
+        "target_time": "2026-12-16T20:30:00Z",
+        "start_time": null,
+        "end_time": null,
+        "forecast_mode": "auto",
+        "location_id": "bengaluru",
+        "location_name": "Bengaluru demo venue",
+        "latitude": 12.976,
+        "longitude": 77.599,
+        "source": "regional_api_fallback",
+        "status": "success",
+        "unit": "ug/m3",
+        "forecast_issue_at": "2026-12-16T18:30:00Z",
+        "generated_at": "2026-12-16T19:22:25.738932Z",
+        "evidence_score": 0.0,
+        "reliability": "insufficient_evidence",
+        "forecasts": [
+          {
+            "horizon_hours": 2,
+            "valid_at": "2026-12-16T20:30:00Z",
+            "valid_at_ist": "2026-12-17T02:00:00+05:30",
+            "source": "regional_api_fallback",
+            "pm25": 19.05,
+            "lower_bound": null,
+            "upper_bound": null,
+            "evidence_score": 0.0,
+            "reliability": "insufficient_evidence",
+            "disagreement": null,
+            "contributing_stations": [],
+            "forecast_issue_at": null,
+            "model_version": null,
+            "reason": null,
+            "fallback_reason": "unsupported_model_region",
+            "contributing_station_count": 0,
+            "evidence_features": {},
+            "uncertainty_calibration": null
+          }
+        ],
+        "contributing_stations": [],
+        "rejected_stations": [],
+        "regional": {
+          "provider": "Open-Meteo",
+          "model": "CAMS Global",
+          "resolution_km": 45,
+          "retrieved_at": "2026-12-16T19:22:25.738762Z",
+          "grid_latitude": 13.0,
+          "grid_longitude": 77.600006,
+          "attribution": "Copernicus Atmosphere Monitoring Service via Open-Meteo"
+        },
+        "warnings": [
+          "unsupported_model_region",
+          "Local station evidence was insufficient for at least one requested hour.",
+          "CAMS Global represents regional conditions. Nearby venues can share one grid cell."
+        ],
+        "requested_at": "2026-12-16T19:22:24.625926Z",
+        "candidate_station_count": 0,
+        "eligible_station_count": 0,
+        "observation_acquisition": {},
+        "model_version": null,
+        "spatial_method": null,
+        "processing_ms": 1112.9529839999961
+      }
+    }
+  ],
+  "passed": true
+}

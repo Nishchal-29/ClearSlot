@@ -1,0 +1,1497 @@
+{
+  "method": "leave-one-location-out within 50 km",
+  "origins": "06:00 and 18:00 IST, six leads",
+  "availability_assumption": "Historical natural-scenario causal features use measurement timestamps as availability proxies. Actual provider arrival timestamps were unavailable.",
+  "tuning_partition": "Choose the narrowest range at or above 80% empirical coverage on the unseen-target calibration partition, or the highest coverage if none reaches it.",
+  "validation_selected_disagreement_multiplier": 0.0,
+  "seen_target_limitation": "Production bundle previously trained on evaluation stations. Their forecasts are excluded from their own spatial estimates.",
+  "unseen_target_protocol": "Spatial bundle excludes the entire held-out target group from training and contributor forecasts.",
+  "partitions": {
+    "train": [
+      "2025-11-24T18:30:00+00:00",
+      "2026-07-20T00:30:00+00:00"
+    ],
+    "validation": [
+      "2026-07-20T00:30:00+00:00",
+      "2026-08-25T12:30:00+00:00"
+    ],
+    "calibration": [
+      "2026-08-25T12:30:00+00:00",
+      "2026-10-01T00:30:00+00:00"
+    ],
+    "test": [
+      "2026-10-01T00:30:00+00:00",
+      "2026-11-24T18:30:00+00:00"
+    ]
+  },
+  "results": {
+    "unseen_targets": {
+      "calibration": {
+        "methods": {
+          "nearest": {
+            "cases": 4177,
+            "predictions": 4177,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 17.23783444170012,
+            "rmse": 25.957228395724766,
+            "bias": 2.109557968010694
+          },
+          "equal": {
+            "cases": 4177,
+            "predictions": 4177,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 17.196122803365053,
+            "rmse": 25.887296503270363,
+            "bias": 2.0912064206042102
+          },
+          "idw": {
+            "cases": 4177,
+            "predictions": 4177,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.91605743499651,
+            "rmse": 25.491914295888243,
+            "bias": 2.1395054544770518
+          },
+          "distance_freshness": {
+            "cases": 4177,
+            "predictions": 4177,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.98563175104424,
+            "rmse": 25.763532472802417,
+            "bias": 2.272820533909031
+          },
+          "uncertainty_aware": {
+            "cases": 4177,
+            "predictions": 2752,
+            "availability": 0.6588460617668183,
+            "abstention": 0.34115393823318174,
+            "mae": 16.169505607669112,
+            "rmse": 27.019571093686487,
+            "bias": -3.3710113503750363,
+            "coverage": 0.9193313953488372,
+            "width": 68.43933475887258
+          }
+        },
+        "same_cases_as_gated_method": {
+          "nearest": {
+            "cases": 2752,
+            "predictions": 2752,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.319632302998812,
+            "rmse": 26.901984654248075,
+            "bias": -3.552232459389352
+          },
+          "equal": {
+            "cases": 2752,
+            "predictions": 2752,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.74783544166192,
+            "rmse": 27.870442140435564,
+            "bias": -3.6028759709713065
+          },
+          "idw": {
+            "cases": 2752,
+            "predictions": 2752,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.402336662612466,
+            "rmse": 27.373229017980538,
+            "bias": -3.4387519701804368
+          },
+          "distance_freshness": {
+            "cases": 2752,
+            "predictions": 2752,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.169505607669112,
+            "rmse": 27.019571093686487,
+            "bias": -3.3710113503750363
+          },
+          "uncertainty_aware": {
+            "cases": 2752,
+            "predictions": 2752,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 16.169505607669112,
+            "rmse": 27.019571093686487,
+            "bias": -3.3710113503750363,
+            "coverage": 0.9193313953488372,
+            "width": 68.43933475887258
+          }
+        },
+        "groups": {
+          "horizon": [
+            {
+              "group": "1",
+              "cases": 691,
+              "predictions": 447,
+              "availability": 0.6468885672937771,
+              "abstention": 0.3531114327062229,
+              "mae": 14.046566814571575,
+              "rmse": 26.148868789504995,
+              "bias": -2.467174390778138,
+              "coverage": 0.9082774049217002,
+              "width": 55.82252836236709
+            },
+            {
+              "group": "2",
+              "cases": 698,
+              "predictions": 460,
+              "availability": 0.6590257879656161,
+              "abstention": 0.34097421203438394,
+              "mae": 15.086797884226563,
+              "rmse": 26.25302300773877,
+              "bias": -2.526814749624314,
+              "coverage": 0.9195652173913044,
+              "width": 64.81072576828736
+            },
+            {
+              "group": "3",
+              "cases": 697,
+              "predictions": 466,
+              "availability": 0.6685796269727403,
+              "abstention": 0.3314203730272597,
+              "mae": 16.65548158093117,
+              "rmse": 27.62893998137738,
+              "bias": -3.119174302650546,
+              "coverage": 0.9313304721030042,
+              "width": 70.39705618755103
+            },
+            {
+              "group": "4",
+              "cases": 703,
+              "predictions": 470,
+              "availability": 0.6685633001422475,
+              "abstention": 0.3314366998577525,
+              "mae": 16.64243036806329,
+              "rmse": 27.605690547199327,
+              "bias": -3.542375526398163,
+              "coverage": 0.9234042553191489,
+              "width": 72.40170142849452
+            },
+            {
+              "group": "5",
+              "cases": 697,
+              "predictions": 462,
+              "availability": 0.6628407460545194,
+              "abstention": 0.33715925394548063,
+              "mae": 17.15747459381853,
+              "rmse": 26.902135095808305,
+              "bias": -3.381076583317024,
+              "coverage": 0.9155844155844156,
+              "width": 72.97210299073834
+            },
+            {
+              "group": "6",
+              "cases": 691,
+              "predictions": 447,
+              "availability": 0.6468885672937771,
+              "abstention": 0.3531114327062229,
+              "mae": 17.381626593735692,
+              "rmse": 27.505247888044313,
+              "bias": -5.215553455911258,
+              "coverage": 0.9172259507829977,
+              "width": 73.89822324052516
+            }
+          ],
+          "nearest_km": [
+            {
+              "group": "(2, 5]",
+              "cases": 424,
+              "predictions": 424,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 33.26762156280576,
+              "rmse": 55.11897344493278,
+              "bias": -22.653132448631904,
+              "coverage": 0.6981132075471698,
+              "width": 60.9218016137018
+            },
+            {
+              "group": "(5, 10]",
+              "cases": 686,
+              "predictions": 686,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 13.047983514098773,
+              "rmse": 18.527234924735602,
+              "bias": -5.216690237934484,
+              "coverage": 0.9314868804664723,
+              "width": 64.0878972894538
+            },
+            {
+              "group": "(10, 25]",
+              "cases": 2992,
+              "predictions": 1642,
+              "availability": 0.5487967914438503,
+              "abstention": 0.4512032085561497,
+              "mae": 13.058520827651646,
+              "rmse": 17.195006541403412,
+              "bias": 2.3791439861211225,
+              "coverage": 0.9713763702801461,
+              "width": 72.19848223607943
+            },
+            {
+              "group": "(25, 51]",
+              "cases": 75,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "freshness_hours": [
+            {
+              "group": "(-1, 1]",
+              "cases": 4136,
+              "predictions": 2745,
+              "availability": 0.6636847195357833,
+              "abstention": 0.33631528046421666,
+              "mae": 16.204700950378562,
+              "rmse": 27.053554526186527,
+              "bias": -3.3851101165363513,
+              "coverage": 0.9191256830601093,
+              "width": 68.44092576877269
+            },
+            {
+              "group": "(1, 2]",
+              "cases": 12,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(2, 4]",
+              "cases": 17,
+              "predictions": 7,
+              "availability": 0.4117647058823529,
+              "abstention": 0.5882352941176471,
+              "mae": 2.367903359464578,
+              "rmse": 3.075592082719237,
+              "bias": 2.1577190943117066,
+              "coverage": 1.0,
+              "width": 67.81543159089944
+            },
+            {
+              "group": "(4, 6]",
+              "cases": 12,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "station_count": [
+            {
+              "group": "2",
+              "cases": 21,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "3",
+              "cases": 154,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "4",
+              "cases": 665,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "5",
+              "cases": 3337,
+              "predictions": 2752,
+              "availability": 0.8246928378783338,
+              "abstention": 0.1753071621216662,
+              "mae": 16.169505607669112,
+              "rmse": 27.019571093686487,
+              "bias": -3.3710113503750363,
+              "coverage": 0.9193313953488372,
+              "width": 68.43933475887258
+            }
+          ],
+          "evidence": [
+            {
+              "group": "(-0.001, 0.15]",
+              "cases": 566,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(0.15, 0.35]",
+              "cases": 2007,
+              "predictions": 2007,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 13.09512237688189,
+              "rmse": 17.725017143603402,
+              "bias": 0.14596492582780074,
+              "coverage": 0.9671150971599403,
+              "width": 71.78414753331711
+            },
+            {
+              "group": "(0.35, 0.65]",
+              "cases": 745,
+              "predictions": 745,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 24.451770230742884,
+              "rmse": 43.0165533312321,
+              "bias": -12.845603815259727,
+              "coverage": 0.7906040268456376,
+              "width": 59.42854383496631
+            }
+          ]
+        },
+        "stations": 10
+      },
+      "interval_sensitivity": [
+        {
+          "multiplier": 0.0,
+          "coverage": 0.8786337209302325,
+          "width": 59.08017584616558
+        },
+        {
+          "multiplier": 0.5,
+          "coverage": 0.8993459302325582,
+          "width": 63.8452856078491
+        },
+        {
+          "multiplier": 1.0,
+          "coverage": 0.9193313953488372,
+          "width": 68.43933475887258
+        },
+        {
+          "multiplier": 1.5,
+          "coverage": 0.9305959302325582,
+          "width": 72.78402617345238
+        },
+        {
+          "multiplier": 2.0,
+          "coverage": 0.9375,
+          "width": 76.91719980928204
+        }
+      ],
+      "test": {
+        "methods": {
+          "nearest": {
+            "cases": 5921,
+            "predictions": 5921,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 46.66672106355604,
+            "rmse": 72.12112971177866,
+            "bias": 2.83784684981483
+          },
+          "equal": {
+            "cases": 5921,
+            "predictions": 5921,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 46.65513098764709,
+            "rmse": 74.2533257488801,
+            "bias": -12.336997244607161
+          },
+          "idw": {
+            "cases": 5921,
+            "predictions": 5921,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 45.11669778741769,
+            "rmse": 71.57287105512052,
+            "bias": -7.553766541295409
+          },
+          "distance_freshness": {
+            "cases": 5921,
+            "predictions": 5921,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 45.096567598468575,
+            "rmse": 70.68139079982994,
+            "bias": -0.13657663158370761
+          },
+          "uncertainty_aware": {
+            "cases": 5921,
+            "predictions": 3630,
+            "availability": 0.6130721161965884,
+            "abstention": 0.3869278838034116,
+            "mae": 44.652651921011774,
+            "rmse": 69.35514796695739,
+            "bias": -2.7456829639444984,
+            "coverage": 0.7490358126721763,
+            "width": 120.95008332054486
+          }
+        },
+        "same_cases_as_gated_method": {
+          "nearest": {
+            "cases": 3630,
+            "predictions": 3630,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 46.84183358121442,
+            "rmse": 71.80688598078619,
+            "bias": 1.073010090545843
+          },
+          "equal": {
+            "cases": 3630,
+            "predictions": 3630,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 47.620796585009295,
+            "rmse": 74.55071403742542,
+            "bias": -19.82179280966428
+          },
+          "idw": {
+            "cases": 3630,
+            "predictions": 3630,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 45.415172906261205,
+            "rmse": 70.8678686466466,
+            "bias": -12.673789186816242
+          },
+          "distance_freshness": {
+            "cases": 3630,
+            "predictions": 3630,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 44.652651921011774,
+            "rmse": 69.35514796695739,
+            "bias": -2.7456829639444975
+          },
+          "uncertainty_aware": {
+            "cases": 3630,
+            "predictions": 3630,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 44.652651921011774,
+            "rmse": 69.35514796695739,
+            "bias": -2.7456829639444984,
+            "coverage": 0.7490358126721763,
+            "width": 120.95008332054486
+          }
+        },
+        "groups": {
+          "horizon": [
+            {
+              "group": "1",
+              "cases": 1011,
+              "predictions": 624,
+              "availability": 0.6172106824925816,
+              "abstention": 0.3827893175074184,
+              "mae": 35.64129966971036,
+              "rmse": 55.03174409902059,
+              "bias": 8.155253967599515,
+              "coverage": 0.6730769230769231,
+              "width": 83.52008136129396
+            },
+            {
+              "group": "2",
+              "cases": 1005,
+              "predictions": 620,
+              "availability": 0.6169154228855721,
+              "abstention": 0.3830845771144279,
+              "mae": 37.782820228746914,
+              "rmse": 55.255223424186994,
+              "bias": 1.4834813765360892,
+              "coverage": 0.7919354838709678,
+              "width": 112.20873032575163
+            },
+            {
+              "group": "3",
+              "cases": 1014,
+              "predictions": 630,
+              "availability": 0.621301775147929,
+              "abstention": 0.37869822485207105,
+              "mae": 45.39590069942947,
+              "rmse": 68.99433600474376,
+              "bias": -9.895284257231872,
+              "coverage": 0.7761904761904762,
+              "width": 126.27959494110944
+            },
+            {
+              "group": "4",
+              "cases": 1020,
+              "predictions": 617,
+              "availability": 0.6049019607843137,
+              "abstention": 0.3950980392156863,
+              "mae": 49.843944174205,
+              "rmse": 78.07647820845001,
+              "bias": -12.804345151829729,
+              "coverage": 0.7439222042139384,
+              "width": 130.00555355910603
+            },
+            {
+              "group": "5",
+              "cases": 1010,
+              "predictions": 609,
+              "availability": 0.602970297029703,
+              "abstention": 0.39702970297029705,
+              "mae": 50.04329129708888,
+              "rmse": 78.89441809593214,
+              "bias": -7.068267614149193,
+              "coverage": 0.7799671592775042,
+              "width": 138.53499394058966
+            },
+            {
+              "group": "6",
+              "cases": 861,
+              "predictions": 530,
+              "availability": 0.6155632984901278,
+              "abstention": 0.3844367015098722,
+              "mae": 50.17756894622301,
+              "rmse": 76.8154200155661,
+              "bias": 4.647960244148826,
+              "coverage": 0.7264150943396226,
+              "width": 138.1612758744867
+            }
+          ],
+          "nearest_km": [
+            {
+              "group": "(2, 5]",
+              "cases": 454,
+              "predictions": 454,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 47.99553409819677,
+              "rmse": 63.85974494115551,
+              "bias": 36.25949096345633,
+              "coverage": 0.5947136563876652,
+              "width": 108.91985219638048
+            },
+            {
+              "group": "(5, 10]",
+              "cases": 917,
+              "predictions": 917,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 41.012300308605404,
+              "rmse": 71.12614213163121,
+              "bias": -17.838827572503945,
+              "coverage": 0.8047982551799345,
+              "width": 121.24238615897303
+            },
+            {
+              "group": "(10, 25]",
+              "cases": 4407,
+              "predictions": 2259,
+              "availability": 0.5125936010891763,
+              "abstention": 0.4874063989108237,
+              "mae": 45.4585544974326,
+              "rmse": 69.68694997939582,
+              "bias": -4.457916411040984,
+              "coverage": 0.7574147853032315,
+              "width": 123.24919054831467
+            },
+            {
+              "group": "(25, 51]",
+              "cases": 143,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "freshness_hours": [
+            {
+              "group": "(-1, 1]",
+              "cases": 5882,
+              "predictions": 3616,
+              "availability": 0.6147568854131248,
+              "abstention": 0.3852431145868752,
+              "mae": 44.34539268251408,
+              "rmse": 68.33748322922928,
+              "bias": -2.363985784151931,
+              "coverage": 0.7494469026548672,
+              "width": 120.7188463203454
+            },
+            {
+              "group": "(1, 2]",
+              "cases": 22,
+              "predictions": 6,
+              "availability": 0.2727272727272727,
+              "abstention": 0.7272727272727273,
+              "mae": 22.29018251184333,
+              "rmse": 24.937623218387795,
+              "bias": 22.29018251184333,
+              "coverage": 1.0,
+              "width": 155.32200573813853
+            },
+            {
+              "group": "(2, 4]",
+              "cases": 2,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(4, 6]",
+              "cases": 15,
+              "predictions": 8,
+              "availability": 0.5333333333333333,
+              "abstention": 0.4666666666666667,
+              "mae": 200.30567977884783,
+              "rmse": 266.9977452707415,
+              "bias": -194.04970733702578,
+              "coverage": 0.375,
+              "width": 199.6902655975092
+            }
+          ],
+          "station_count": [
+            {
+              "group": "1",
+              "cases": 3,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "2",
+              "cases": 180,
+              "predictions": 14,
+              "availability": 0.07777777777777778,
+              "abstention": 0.9222222222222223,
+              "mae": 35.39574143869913,
+              "rmse": 49.82548548002342,
+              "bias": -31.82749870245579,
+              "coverage": 0.7142857142857143,
+              "width": 103.2560773315589
+            },
+            {
+              "group": "3",
+              "cases": 776,
+              "predictions": 202,
+              "availability": 0.2603092783505155,
+              "abstention": 0.7396907216494846,
+              "mae": 48.39124139063601,
+              "rmse": 67.34153534924579,
+              "bias": -21.902677892566615,
+              "coverage": 0.7970297029702971,
+              "width": 149.44737192322293
+            },
+            {
+              "group": "4",
+              "cases": 1225,
+              "predictions": 534,
+              "availability": 0.4359183673469388,
+              "abstention": 0.5640816326530612,
+              "mae": 47.682124313682145,
+              "rmse": 72.33834723161891,
+              "bias": -3.8149988055143464,
+              "coverage": 0.8052434456928839,
+              "width": 152.19408245764328
+            },
+            {
+              "group": "5",
+              "cases": 3737,
+              "predictions": 2880,
+              "availability": 0.7706716617607706,
+              "abstention": 0.22932833823922938,
+              "mae": 43.87371560719312,
+              "rmse": 69.01000995948766,
+              "bias": -1.0623937086253579,
+              "coverage": 0.7354166666666667,
+              "width": 113.24416951738317
+            }
+          ],
+          "evidence": [
+            {
+              "group": "(-0.001, 0.15]",
+              "cases": 1029,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(0.15, 0.35]",
+              "cases": 2912,
+              "predictions": 2912,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 44.28685648300156,
+              "rmse": 69.85796047960632,
+              "bias": -7.269782804774495,
+              "coverage": 0.7726648351648352,
+              "width": 124.24415548956037
+            },
+            {
+              "group": "(0.35, 0.65]",
+              "cases": 718,
+              "predictions": 718,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 46.136212248986325,
+              "rmse": 67.27737036263505,
+              "bias": 15.602755387722567,
+              "coverage": 0.6532033426183844,
+              "width": 107.59028087462121
+            }
+          ]
+        },
+        "stations": 10
+      }
+    },
+    "seen_targets": {
+      "calibration": {
+        "methods": {
+          "nearest": {
+            "cases": 16422,
+            "predictions": 10322,
+            "availability": 0.628547071002314,
+            "abstention": 0.371452928997686,
+            "mae": 20.9294433752691,
+            "rmse": 32.357633503478006,
+            "bias": 1.2840039353906336
+          },
+          "equal": {
+            "cases": 16422,
+            "predictions": 10322,
+            "availability": 0.628547071002314,
+            "abstention": 0.371452928997686,
+            "mae": 18.60656052434434,
+            "rmse": 28.936228454745585,
+            "bias": -2.087069614492806
+          },
+          "idw": {
+            "cases": 16422,
+            "predictions": 10322,
+            "availability": 0.628547071002314,
+            "abstention": 0.371452928997686,
+            "mae": 18.91606580384468,
+            "rmse": 29.0606309507103,
+            "bias": -1.2777071106653823
+          },
+          "distance_freshness": {
+            "cases": 16422,
+            "predictions": 10322,
+            "availability": 0.628547071002314,
+            "abstention": 0.371452928997686,
+            "mae": 20.094660133166133,
+            "rmse": 30.594204887483034,
+            "bias": 0.38533561393856636
+          },
+          "uncertainty_aware": {
+            "cases": 16422,
+            "predictions": 1832,
+            "availability": 0.11155766654487882,
+            "abstention": 0.8884423334551211,
+            "mae": 20.60684310572053,
+            "rmse": 34.44604952108956,
+            "bias": 1.4619461433693424,
+            "coverage": 0.8438864628820961,
+            "width": 65.860335989113
+          }
+        },
+        "same_cases_as_gated_method": {
+          "nearest": {
+            "cases": 1832,
+            "predictions": 1832,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 22.39264186398657,
+            "rmse": 39.61768025581986,
+            "bias": 3.0954239167466957
+          },
+          "equal": {
+            "cases": 1832,
+            "predictions": 1832,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 18.926551298054676,
+            "rmse": 32.30578083816713,
+            "bias": -1.530766419878401
+          },
+          "idw": {
+            "cases": 1832,
+            "predictions": 1832,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 19.734849182825922,
+            "rmse": 33.14385919050649,
+            "bias": -0.05146516011880652
+          },
+          "distance_freshness": {
+            "cases": 1832,
+            "predictions": 1832,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 20.60684310572053,
+            "rmse": 34.44604952108956,
+            "bias": 1.4619461433693426
+          },
+          "uncertainty_aware": {
+            "cases": 1832,
+            "predictions": 1832,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 20.60684310572053,
+            "rmse": 34.44604952108956,
+            "bias": 1.4619461433693424,
+            "coverage": 0.8438864628820961,
+            "width": 65.860335989113
+          }
+        },
+        "groups": {
+          "horizon": [
+            {
+              "group": "1",
+              "cases": 2747,
+              "predictions": 306,
+              "availability": 0.11139424827084092,
+              "abstention": 0.8886057517291591,
+              "mae": 17.886052504496863,
+              "rmse": 28.174445169484265,
+              "bias": 3.209308645992164,
+              "coverage": 0.7908496732026143,
+              "width": 50.32361693251321
+            },
+            {
+              "group": "2",
+              "cases": 2736,
+              "predictions": 311,
+              "availability": 0.11366959064327485,
+              "abstention": 0.8863304093567251,
+              "mae": 19.13711636514769,
+              "rmse": 28.62214331379037,
+              "bias": 2.542867379307275,
+              "coverage": 0.8295819935691319,
+              "width": 61.069638682491174
+            },
+            {
+              "group": "3",
+              "cases": 2744,
+              "predictions": 302,
+              "availability": 0.11005830903790087,
+              "abstention": 0.8899416909620992,
+              "mae": 20.506527892779378,
+              "rmse": 33.39484632927146,
+              "bias": 1.1506746780267456,
+              "coverage": 0.847682119205298,
+              "width": 67.88318853091292
+            },
+            {
+              "group": "4",
+              "cases": 2741,
+              "predictions": 304,
+              "availability": 0.11090842758117475,
+              "abstention": 0.8890915724188253,
+              "mae": 21.35098211984923,
+              "rmse": 38.087083742424944,
+              "bias": 1.194889477982962,
+              "coverage": 0.8552631578947368,
+              "width": 71.18680594148846
+            },
+            {
+              "group": "5",
+              "cases": 2726,
+              "predictions": 308,
+              "availability": 0.11298606016140866,
+              "abstention": 0.8870139398385913,
+              "mae": 23.058379418533516,
+              "rmse": 40.57166493704142,
+              "bias": -0.432982584641883,
+              "coverage": 0.8636363636363636,
+              "width": 71.6319787951264
+            },
+            {
+              "group": "6",
+              "cases": 2728,
+              "predictions": 301,
+              "availability": 0.11033724340175953,
+              "abstention": 0.8896627565982405,
+              "mae": 21.731928454422512,
+              "rmse": 36.05410315684135,
+              "bias": 1.0897462326022336,
+              "coverage": 0.8770764119601329,
+              "width": 73.28999903323623
+            }
+          ],
+          "nearest_km": [
+            {
+              "group": "(2, 5]",
+              "cases": 424,
+              "predictions": 424,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 20.94920500896201,
+              "rmse": 31.642501349735394,
+              "bias": 5.924031613319645,
+              "coverage": 0.8419811320754716,
+              "width": 65.42533603544757
+            },
+            {
+              "group": "(5, 10]",
+              "cases": 345,
+              "predictions": 345,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 14.306223248493989,
+              "rmse": 18.65313295282021,
+              "bias": 5.764145444004147,
+              "coverage": 0.9101449275362319,
+              "width": 62.50184972200267
+            },
+            {
+              "group": "(10, 25]",
+              "cases": 4026,
+              "predictions": 1063,
+              "availability": 0.26403378042722303,
+              "abstention": 0.735966219572777,
+              "mae": 22.51517086091222,
+              "rmse": 39.1484543585999,
+              "bias": -1.7141432244368076,
+              "coverage": 0.8231420507996237,
+              "width": 67.12385220972186
+            },
+            {
+              "group": "(25, 51]",
+              "cases": 5527,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "freshness_hours": [
+            {
+              "group": "(-1, 1]",
+              "cases": 10220,
+              "predictions": 1824,
+              "availability": 0.17847358121330725,
+              "abstention": 0.8215264187866927,
+              "mae": 20.6798585848935,
+              "rmse": 34.519745148204,
+              "bias": 1.4575108718367271,
+              "coverage": 0.8432017543859649,
+              "width": 65.94097937996482
+            },
+            {
+              "group": "(1, 2]",
+              "cases": 56,
+              "predictions": 8,
+              "availability": 0.14285714285714285,
+              "abstention": 0.8571428571428572,
+              "mae": 3.9593138542838946,
+              "rmse": 5.26549716899277,
+              "bias": 2.473188052805708,
+              "coverage": 1.0,
+              "width": 47.47364287490087
+            },
+            {
+              "group": "(2, 4]",
+              "cases": 16,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(4, 6]",
+              "cases": 30,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "station_count": [
+            {
+              "group": "0",
+              "cases": 6100,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "1",
+              "cases": 3786,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "2",
+              "cases": 1071,
+              "predictions": 15,
+              "availability": 0.014005602240896359,
+              "abstention": 0.9859943977591037,
+              "mae": 39.109545883111686,
+              "rmse": 47.58430250879801,
+              "bias": 38.666113902303394,
+              "coverage": 0.4,
+              "width": 77.67985162876103
+            },
+            {
+              "group": "3",
+              "cases": 1296,
+              "predictions": 94,
+              "availability": 0.07253086419753087,
+              "abstention": 0.9274691358024691,
+              "mae": 40.369718371428775,
+              "rmse": 88.86258454575469,
+              "bias": -24.556120027012007,
+              "coverage": 0.6914893617021277,
+              "width": 58.49268270286932
+            },
+            {
+              "group": "4",
+              "cases": 730,
+              "predictions": 31,
+              "availability": 0.04246575342465753,
+              "abstention": 0.9575342465753425,
+              "mae": 54.26872544647154,
+              "rmse": 59.81991067770861,
+              "bias": -38.83381508684242,
+              "coverage": 0.12903225806451613,
+              "width": 50.897138322252864
+            },
+            {
+              "group": "5",
+              "cases": 3439,
+              "predictions": 1692,
+              "availability": 0.49200348938644956,
+              "abstention": 0.5079965106135504,
+              "mae": 18.728137922977783,
+              "rmse": 27.574870782595518,
+              "bias": 3.315849395005514,
+              "coverage": 0.8693853427895981,
+              "width": 66.4390155411135
+            }
+          ],
+          "evidence": [
+            {
+              "group": "(-0.001, 0.15]",
+              "cases": 2127,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(0.15, 0.35]",
+              "cases": 1124,
+              "predictions": 1124,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 23.702466141289076,
+              "rmse": 40.48546387267919,
+              "bias": 0.7708252418695668,
+              "coverage": 0.806049822064057,
+              "width": 67.55670991511037
+            },
+            {
+              "group": "(0.35, 0.65]",
+              "cases": 708,
+              "predictions": 708,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 15.692322919309444,
+              "rmse": 21.63532336968456,
+              "bias": 2.559149382473505,
+              "coverage": 0.903954802259887,
+              "width": 63.167222581173675
+            }
+          ]
+        },
+        "stations": 40
+      },
+      "interval_sensitivity": [
+        {
+          "multiplier": 0.0,
+          "coverage": 0.8438864628820961,
+          "width": 65.860335989113
+        },
+        {
+          "multiplier": 0.5,
+          "coverage": 0.8979257641921398,
+          "width": 77.36846507210306
+        },
+        {
+          "multiplier": 1.0,
+          "coverage": 0.9175764192139738,
+          "width": 87.15592289077128
+        },
+        {
+          "multiplier": 1.5,
+          "coverage": 0.9224890829694323,
+          "width": 95.52902546802844
+        },
+        {
+          "multiplier": 2.0,
+          "coverage": 0.9268558951965066,
+          "width": 103.09591430142581
+        }
+      ],
+      "test": {
+        "methods": {
+          "nearest": {
+            "cases": 23109,
+            "predictions": 14135,
+            "availability": 0.6116664503007486,
+            "abstention": 0.3883335496992514,
+            "mae": 40.81545176710919,
+            "rmse": 63.75686771873144,
+            "bias": -3.8833436996334885
+          },
+          "equal": {
+            "cases": 23109,
+            "predictions": 14135,
+            "availability": 0.6116664503007486,
+            "abstention": 0.3883335496992514,
+            "mae": 35.875255973234474,
+            "rmse": 57.30358469039875,
+            "bias": -6.037709787521398
+          },
+          "idw": {
+            "cases": 23109,
+            "predictions": 14135,
+            "availability": 0.6116664503007486,
+            "abstention": 0.3883335496992514,
+            "mae": 36.236826148328404,
+            "rmse": 57.48978229002289,
+            "bias": -5.9090833136057626
+          },
+          "distance_freshness": {
+            "cases": 23109,
+            "predictions": 14135,
+            "availability": 0.6116664503007486,
+            "abstention": 0.3883335496992514,
+            "mae": 38.09036678673255,
+            "rmse": 59.96970977279009,
+            "bias": -5.520102493964078
+          },
+          "uncertainty_aware": {
+            "cases": 23109,
+            "predictions": 2520,
+            "availability": 0.10904842269245749,
+            "abstention": 0.8909515773075425,
+            "mae": 42.22222925828466,
+            "rmse": 60.270142293553434,
+            "bias": -9.962434130232811,
+            "coverage": 0.6928571428571428,
+            "width": 106.720753939883
+          }
+        },
+        "same_cases_as_gated_method": {
+          "nearest": {
+            "cases": 2520,
+            "predictions": 2520,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 48.122544558703524,
+            "rmse": 68.93383073171181,
+            "bias": -7.645158997340493
+          },
+          "equal": {
+            "cases": 2520,
+            "predictions": 2520,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 40.63557382591194,
+            "rmse": 58.39460660990705,
+            "bias": -8.534142162580991
+          },
+          "idw": {
+            "cases": 2520,
+            "predictions": 2520,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 41.58021801950449,
+            "rmse": 59.52359707700046,
+            "bias": -9.336529074551787
+          },
+          "distance_freshness": {
+            "cases": 2520,
+            "predictions": 2520,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 42.22222925828466,
+            "rmse": 60.270142293553434,
+            "bias": -9.962434130232811
+          },
+          "uncertainty_aware": {
+            "cases": 2520,
+            "predictions": 2520,
+            "availability": 1.0,
+            "abstention": 0.0,
+            "mae": 42.22222925828466,
+            "rmse": 60.270142293553434,
+            "bias": -9.962434130232811,
+            "coverage": 0.6928571428571428,
+            "width": 106.720753939883
+          }
+        },
+        "groups": {
+          "horizon": [
+            {
+              "group": "1",
+              "cases": 3946,
+              "predictions": 423,
+              "availability": 0.10719716168271667,
+              "abstention": 0.8928028383172834,
+              "mae": 33.81730570984686,
+              "rmse": 50.76563194962943,
+              "bias": -5.124908783432532,
+              "coverage": 0.6382978723404256,
+              "width": 74.57632253855671
+            },
+            {
+              "group": "2",
+              "cases": 3929,
+              "predictions": 433,
+              "availability": 0.1102061593280733,
+              "abstention": 0.8897938406719267,
+              "mae": 37.77485498160661,
+              "rmse": 52.00263803226209,
+              "bias": -10.000168590208396,
+              "coverage": 0.6766743648960739,
+              "width": 98.11151020969471
+            },
+            {
+              "group": "3",
+              "cases": 3934,
+              "predictions": 431,
+              "availability": 0.10955770208439247,
+              "abstention": 0.8904422979156075,
+              "mae": 44.24432057012347,
+              "rmse": 62.22297204761394,
+              "bias": -16.549084080830774,
+              "coverage": 0.7006960556844548,
+              "width": 111.27193159389718
+            },
+            {
+              "group": "4",
+              "cases": 3945,
+              "predictions": 424,
+              "availability": 0.10747782002534854,
+              "abstention": 0.8925221799746514,
+              "mae": 47.29282931914152,
+              "rmse": 69.98509980092629,
+              "bias": -14.872180564887108,
+              "coverage": 0.7216981132075472,
+              "width": 117.28033461008492
+            },
+            {
+              "group": "5",
+              "cases": 3931,
+              "predictions": 419,
+              "availability": 0.10658865428644111,
+              "abstention": 0.8934113457135588,
+              "mae": 46.98114033420518,
+              "rmse": 65.69865927033672,
+              "bias": -8.937560261034022,
+              "coverage": 0.6945107398568019,
+              "width": 121.55950420148274
+            },
+            {
+              "group": "6",
+              "cases": 3424,
+              "predictions": 390,
+              "availability": 0.11390186915887851,
+              "abstention": 0.8860981308411215,
+              "mae": 43.41596310642383,
+              "rmse": 58.591083652080144,
+              "bias": -3.6516078090026514,
+              "coverage": 0.7282051282051282,
+              "width": 118.69162800469458
+            }
+          ],
+          "nearest_km": [
+            {
+              "group": "(2, 5]",
+              "cases": 454,
+              "predictions": 454,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 61.747790348000635,
+              "rmse": 86.74434311412924,
+              "bias": -55.77800542458943,
+              "coverage": 0.486784140969163,
+              "width": 91.1097924927572
+            },
+            {
+              "group": "(5, 10]",
+              "cases": 472,
+              "predictions": 472,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 33.6145036642284,
+              "rmse": 48.592813646879705,
+              "bias": -9.19090871142662,
+              "coverage": 0.8622881355932204,
+              "width": 125.3843661397224
+            },
+            {
+              "group": "(10, 25]",
+              "cases": 5423,
+              "predictions": 1594,
+              "availability": 0.2939332472801033,
+              "abstention": 0.7060667527198967,
+              "mae": 39.209833866605564,
+              "rmse": 53.855141004902976,
+              "bias": 2.8582116476601533,
+              "coverage": 0.7013801756587202,
+              "width": 105.64054787882333
+            },
+            {
+              "group": "(25, 51]",
+              "cases": 7786,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "freshness_hours": [
+            {
+              "group": "(-1, 1]",
+              "cases": 13998,
+              "predictions": 2508,
+              "availability": 0.17916845263609088,
+              "abstention": 0.8208315473639092,
+              "mae": 42.160655556172664,
+              "rmse": 60.26408820134571,
+              "bias": -9.771743370556289,
+              "coverage": 0.6929824561403509,
+              "width": 106.54256214850993
+            },
+            {
+              "group": "(1, 2]",
+              "cases": 85,
+              "predictions": 12,
+              "availability": 0.1411764705882353,
+              "abstention": 0.8588235294117648,
+              "mae": 55.091132999695255,
+              "rmse": 61.522375192414856,
+              "bias": -49.81680290262627,
+              "coverage": 0.6666666666666666,
+              "width": 143.96283833685473
+            },
+            {
+              "group": "(2, 4]",
+              "cases": 31,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(4, 6]",
+              "cases": 21,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            }
+          ],
+          "station_count": [
+            {
+              "group": "0",
+              "cases": 8974,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "1",
+              "cases": 5540,
+              "predictions": 2,
+              "availability": 0.00036101083032490973,
+              "abstention": 0.9996389891696751,
+              "mae": 72.58894843368142,
+              "rmse": 74.0035909373556,
+              "bias": -72.58894843368142,
+              "coverage": 0.0,
+              "width": 77.28540290182838
+            },
+            {
+              "group": "2",
+              "cases": 1626,
+              "predictions": 23,
+              "availability": 0.014145141451414513,
+              "abstention": 0.9858548585485855,
+              "mae": 55.47154491015477,
+              "rmse": 67.04841359205346,
+              "bias": 14.496903770797056,
+              "coverage": 0.5217391304347826,
+              "width": 90.63739261077193
+            },
+            {
+              "group": "3",
+              "cases": 1657,
+              "predictions": 172,
+              "availability": 0.10380205190102595,
+              "abstention": 0.896197948098974,
+              "mae": 40.17483574028253,
+              "rmse": 50.015851998292625,
+              "bias": 4.947230194391254,
+              "coverage": 0.6918604651162791,
+              "width": 101.65486621608719
+            },
+            {
+              "group": "4",
+              "cases": 1180,
+              "predictions": 235,
+              "availability": 0.19915254237288135,
+              "abstention": 0.8008474576271186,
+              "mae": 41.93844906658826,
+              "rmse": 57.629432894793204,
+              "bias": 6.125297133329302,
+              "coverage": 0.502127659574468,
+              "width": 79.52758374304703
+            },
+            {
+              "group": "5",
+              "cases": 4132,
+              "predictions": 2088,
+              "availability": 0.505324298160697,
+              "abstention": 0.494675701839303,
+              "mae": 42.24779071987529,
+              "rmse": 61.23248164211516,
+              "bias": -13.210705611980526,
+              "coverage": 0.7169540229885057,
+              "width": 110.40395111296489
+            }
+          ],
+          "evidence": [
+            {
+              "group": "(-0.001, 0.15]",
+              "cases": 2792,
+              "predictions": 0,
+              "availability": 0.0,
+              "abstention": 1.0
+            },
+            {
+              "group": "(0.15, 0.35]",
+              "cases": 1664,
+              "predictions": 1664,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 39.71956334760422,
+              "rmse": 54.39520660897833,
+              "bias": 2.58481619348513,
+              "coverage": 0.7049278846153846,
+              "width": 107.77417792920701
+            },
+            {
+              "group": "(0.35, 0.65]",
+              "cases": 856,
+              "predictions": 856,
+              "availability": 1.0,
+              "abstention": 0.0,
+              "mae": 47.08722467343918,
+              "rmse": 70.2994900331057,
+              "bias": -34.35335064736675,
+              "coverage": 0.669392523364486,
+              "width": 104.6729764653092
+            }
+          ]
+        },
+        "stations": 40
+      }
+    }
+  }
+}

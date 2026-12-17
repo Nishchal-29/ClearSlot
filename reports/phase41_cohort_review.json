@@ -1,0 +1,101 @@
+{
+  "stack": "clear-air-window-dev",
+  "region": "ap-southeast-2",
+  "change_set": "phase41-ingestion-cohort-review-20261216-173121",
+  "status": "CREATE_COMPLETE",
+  "execution_status": "AVAILABLE",
+  "current_ingestion_and_forecast_cohort": [
+    "openaq:235",
+    "openaq:17",
+    "openaq:6952"
+  ],
+  "proposed_ingestion_cohort": [
+    "openaq:235",
+    "openaq:17",
+    "openaq:6952",
+    "openaq:6929",
+    "openaq:8118"
+  ],
+  "forecast_cohort": [
+    "openaq:235",
+    "openaq:17",
+    "openaq:6952"
+  ],
+  "required_aws_bootstrap_location_ids": [
+    6929,
+    8118
+  ],
+  "estimated_additional_hourly_sensor_requests": 6,
+  "candidate_checks": {
+    "checked_ist": "2026-12-16T23:00:27.801903+05:30",
+    "issue_ist": "2026-12-16T23:00:00+05:30",
+    "stations": [
+      {
+        "station_id": "openaq:6929",
+        "name": "Major Dhyan Chand National Stadium, Delhi - DPCC",
+        "latitude": 28.611281,
+        "longitude": 77.237738,
+        "sensors": {
+          "pm10": 12235046,
+          "pm25": 12235047
+        },
+        "cloud_registry_present": false,
+        "cloud_sensor_ids_match": false,
+        "usable_pm25_rows_at_issue": 59,
+        "latest_measured_ist": "2026-12-16T20:00:00+05:30",
+        "latest_available_ist": "2026-12-16T22:58:52.528934+05:30",
+        "freshness_hours": 3.007722750833333,
+        "applicability": "in_domain",
+        "model_status": "ok",
+        "model_horizons": 6
+      },
+      {
+        "station_id": "openaq:8118",
+        "name": "New Delhi",
+        "latitude": 28.63576,
+        "longitude": 77.22445,
+        "sensors": {
+          "pm25": 23534
+        },
+        "cloud_registry_present": false,
+        "cloud_sensor_ids_match": false,
+        "usable_pm25_rows_at_issue": 70,
+        "latest_measured_ist": "2026-12-16T22:00:00+05:30",
+        "latest_available_ist": "2026-12-16T22:58:55.751516+05:30",
+        "freshness_hours": 1.0077227508333333,
+        "applicability": "in_domain",
+        "model_status": "ok",
+        "model_horizons": 6
+      }
+    ]
+  },
+  "applied": false,
+  "resource_changes": [
+    {
+      "LogicalResourceId": "IngestionSchedule",
+      "Action": "Modify",
+      "Replacement": "False",
+      "Details": [
+        {
+          "Target": {
+            "Attribute": "Properties",
+            "Name": "Target",
+            "RequiresRecreation": "Never"
+          },
+          "Evaluation": "Dynamic",
+          "ChangeSource": "DirectModification"
+        },
+        {
+          "Target": {
+            "Attribute": "Properties",
+            "Name": "Target",
+            "RequiresRecreation": "Never"
+          },
+          "Evaluation": "Static",
+          "ChangeSource": "ParameterReference",
+          "CausingEntity": "IngestionCohort"
+        }
+      ]
+    }
+  ]
+}

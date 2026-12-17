@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+data/
+artifacts/
+.env
+.env.*
+!.env.example
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+demo_assets/
+reports/figures/
+reports/tables/
+

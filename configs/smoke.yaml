@@ -1,0 +1,19 @@
+history: data/delhi-2024.csv
+output: artifacts/delhi-2024-v2-smoke
+model_version: delhi-2024-pm25-v2-smoke
+split: [0.65, 0.10, 0.10, 0.15]
+seed: 42
+threads: 4
+max_train_issues: 12000
+augmentation_ratio: 0.22
+iterations: 38
+max_leaf_nodes: 31
+learning_rate: 0.10
+min_samples_leaf: 30
+holdout_station_fraction: 0.20
+include_spatial: true
+include_weather_experiment: true
+max_age_hours: 6
+min_recent_readings: 3
+near_km: 30
+max_distance_km: 80
