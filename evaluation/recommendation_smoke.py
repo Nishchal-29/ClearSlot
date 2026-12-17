@@ -74,7 +74,7 @@ def local_sender(session, outputs, now):
                     repository.put_station(station)
                     repository.add_observations(cloud.history(
                         key, issue - timedelta(hours=72), issue, as_of=issue))
-            yield lambda payload: client.post(ROUTE, json=payload)
+            yield lambda payload, route=ROUTE: client.post(route, json=payload)
 
 
 def validate(name, response):
