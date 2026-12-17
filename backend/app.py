@@ -23,6 +23,7 @@ from .config import REQUEST_ID, Settings, load_settings, log
 from .jobs import forecast_many, ingest_many
 from .model import ModelService
 from .provider import OpenAQ, ProviderError
+from .recommendations import explanation_api
 from .recommendations.schemas import RecommendationRequest, RecommendationResponse
 from .recommendations.service import recommend
 from .schemas import (
@@ -314,10 +315,44 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
     async def activity_recommendations(request: Request, payload: RecommendationRequest):
         async with spatial_service(request) as spatial:
             result = await recommend(payload, spatial)
+        service = services(request)
+        owner = explanation_api.caller(request.scope, service.config.environment)
+        if owner and hasattr(service.repo, "put_recommendation_data"):
+            try:
+                result.recommendation_id = await asyncio.wait_for(asyncio.to_thread(
+                    explanation_api.store_recommendation,service.repo,owner,result,explanation_api.settings()),
+                    timeout=2)
+                result.explanation_available = result.recommendation_id is not None
+            except (TimeoutError,OSError,ValueError,sqlite3.Error,*repository_errors):
+                log(LOGGER,"recommendation_snapshot_unavailable")
+                result.warnings.append("explanation_snapshot_unavailable")
         log(LOGGER, "activity_recommendation", status=result.status, venues=len(payload.locations),
             sources=[rank.forecast_source for rank in result.rankings], evaluated=result.evaluated_window_count,
             eligible=result.eligible_window_count, elapsed_ms=result.processing_ms)
         return result
+
+    @api.post("/api/v1/recommendations/explain", response_model=explanation_api.Explanation,
+              tags=["recommendations"], summary="Explain a server-generated recommendation")
+    async def explain_recommendation(request: Request, payload: explanation_api.ExplainRequest):
+        service = services(request)
+        owner = explanation_api.caller(request.scope,service.config.environment)
+        result = (await explanation_api.explain(service.repo,owner,payload,explanation_api.settings())
+                  if owner and hasattr(service.repo,"get_recommendation_data") else None)
+        if result is None:
+            raise HTTPException(404,"recommendation_snapshot_not_found")
+        log(LOGGER,"recommendation_explanation",source=result.explanation_source,model=result.model_id,
+            elapsed_ms=result.latency_ms,input_tokens=result.input_tokens,output_tokens=result.output_tokens,
+            cache_hit=result.cache_hit,fallback_reason=result.fallback_reason)
+        return result
+
+    @api.get("/api/v1/analytics/recommendations", tags=["analytics"],
+             summary="Read precomputed multi-criteria benchmark results")
+    def recommendation_analytics(request: Request):
+        root = services(request).config.assets_path / "recommendations"
+        names = ("strategy_comparison", "ranking_sensitivity", "ablation_results", "generative_ai_metrics")
+        if not all((root/f"{name}.json").is_file() for name in names):
+            raise HTTPException(404,"recommendation_analytics_unavailable")
+        return {name:json.loads((root/f"{name}.json").read_text(encoding="utf-8")) for name in names}
 
     @api.get("/api/v1/analytics/spatial", tags=["analytics"],
              summary="Read precomputed spatial forecast validation metrics")

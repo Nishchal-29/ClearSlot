@@ -1,10 +1,12 @@
 """Generate complete windows and integrate timestamp-indexed concentration estimates."""
 
 from math import fsum, isfinite
+from uuid import NAMESPACE_URL, uuid5
 
 from backend.schemas import IST
 
 from .schemas import ActivityWindow, RejectedWindow
+from .multi_criteria import summarize_monitoring
 
 def candidate_grids(targets, duration_hours):
     for index in range(len(targets) - duration_hours):
@@ -47,15 +49,21 @@ def score_window(series, grid, points):
         and 0 <= p.lower_bound <= p.pm25 <= p.upper_bound for p in local
     )
     weakest = min(local, key=lambda p: p.evidence_score, default=None)
+    mean_pm25 = total / duration
+    lower = min(mean_pm25, integrate([p.lower_bound for p in local]) / duration) if bounds else None
+    upper = max(mean_pm25, integrate([p.upper_bound for p in local]) / duration) if bounds else None
     return ActivityWindow(
-        **window, location_name=series.location_name, mean_pm25=total / duration, peak_pm25=max(values),
-        cumulative_exposure=total, lower_bound=integrate([p.lower_bound for p in local]) / duration if bounds else None,
-        upper_bound=integrate([p.upper_bound for p in local]) / duration if bounds else None,
+        **window, location_name=series.location_name, mean_pm25=mean_pm25, peak_pm25=max(values),
+        candidate_id=uuid5(NAMESPACE_URL, repr((series.location_id, grid[0], grid[-1]))).hex,
+        minimum_pm25=min(values), peak_deviation_from_mean=max(values)-mean_pm25,
+        cumulative_exposure=total, lower_bound=lower, upper_bound=upper,
+        uncertainty_width=upper-lower if bounds else None,
+        upper_uncertainty_gap=upper-mean_pm25 if bounds else None,
+        lower_uncertainty_gap=mean_pm25-lower if bounds else None,
         min_evidence_score=weakest.evidence_score if weakest else None,
         mean_evidence_score=fsum(p.evidence_score for p in local) / len(local) if local else None,
         reliability=weakest.reliability if weakest else None,
-        max_observation_age_hours=max((d.observation_age_hours for p in local for d in p.contributing_stations),
-                                      default=None),
+        **summarize_monitoring(local, series.requested_at),
         forecast_source=next(iter(sources)) if len(sources) == 1 else "mixed",
         model_version=next(iter(versions)) if len(versions) == 1 else None,
         forecast_issue_times=sorted({p.forecast_issue_at for p in local if p.forecast_issue_at is not None}),

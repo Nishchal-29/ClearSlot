@@ -1,0 +1,14 @@
+version: phase51-v1
+preferred_strategy: balanced
+balanced:
+  peak_penalty_weight: 0.50
+  uncertainty_penalty_weight: 0.50
+  evidence_penalty_scale: 10.0
+monitoring_quality:
+  distance_reference_km: 10
+  freshness_reference_hours: 6
+  maximum_effective_station_count: 5
+  freshness_weight: 0.50
+  distance_weight: 0.35
+  station_coverage_weight: 0.15
+pareto_enabled: true

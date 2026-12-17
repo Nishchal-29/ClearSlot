@@ -197,3 +197,5 @@ The interval is nominal 80% for one station and valid hour. Read the [model card
 
 `POST /api/v1/recommendations` ranks future activity windows using the existing PM2.5 forecasting service. See the [Phase 5 API, evaluation and release notes](reports/phase5_recommendations.md) for request examples, ranking behavior, demo captures and rollback details.
 
+Phase 5.1 adds `balanced` ranking, candidate score breakdowns, Pareto alternatives and a separate grounded explanation endpoint. [Phase 5.1 API, evaluation and deployment review](reports/phase51_recommendations.md)
+

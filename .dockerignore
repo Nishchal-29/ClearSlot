@@ -23,6 +23,8 @@ backend/notebook.py
 !configs/
 !configs/aws_inference.yaml
 !configs/spatial.yaml
+!configs/recommendations.yaml
+!configs/explanation.yaml
 !artifacts/
 !artifacts/north-india-2025-2026/
 !artifacts/north-india-2025-2026/forecast.joblib
@@ -40,3 +42,8 @@ backend/notebook.py
 !demo_assets/spatial/
 !demo_assets/spatial/summary.json
 !demo_assets/spatial/phase41_summary.json
+!demo_assets/recommendations/
+!demo_assets/recommendations/strategy_comparison.json
+!demo_assets/recommendations/ranking_sensitivity.json
+!demo_assets/recommendations/ablation_results.json
+!demo_assets/recommendations/generative_ai_metrics.json
