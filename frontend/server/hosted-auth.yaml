@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Invite-only hosted authentication for the ClearSlot dashboard
+Parameters:
+  HostedOrigin:
+    Type: String
+    AllowedPattern: '^https://[a-z0-9][a-z0-9.-]*\.amplifyapp\.com$'
+  ApiId:
+    Type: String
+    AllowedPattern: '^[a-z0-9]+$'
+  DomainPrefix:
+    Type: String
+    AllowedPattern: '^[a-z0-9][a-z0-9-]{5,55}[a-z0-9]$'
+Resources:
+  Users:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UserPoolTier: ESSENTIALS
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      UsernameConfiguration: { CaseSensitive: false }
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Users
+      ClientName: clear-air-window-web
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: [!Sub '${HostedOrigin}/']
+      LogoutURLs: [!Sub '${HostedOrigin}/']
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      IdTokenValidity: 1
+      AccessTokenValidity: 1
+      TokenValidityUnits: { IdToken: hours, AccessToken: hours }
+  UserDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref DomainPrefix
+      UserPoolId: !Ref Users
+      ManagedLoginVersion: 1
+  WebIdentities:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      IdentityPoolName: !Sub '${AWS::StackName}-identities'
+      AllowUnauthenticatedIdentities: false
+      AllowClassicFlow: false
+      CognitoIdentityProviders:
+        - ClientId: !Ref WebClient
+          ProviderName: !GetAtt Users.ProviderName
+          ServerSideTokenCheck: true
+  BrowserApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: cognito-identity.amazonaws.com }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                'cognito-identity.amazonaws.com:aud': !Ref WebIdentities
+              'ForAnyValue:StringLike':
+                'cognito-identity.amazonaws.com:amr': authenticated
+      Policies:
+        - PolicyName: DashboardRoutes
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: execute-api:Invoke
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/ready'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/api/v1/analytics/summary'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/api/v1/analytics/spatial'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/api/v1/analytics/recommendations'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/api/v1/stations/openaq:*'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/locations/forecast'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/locations/forecast/batch'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/recommendations'
+                  - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/recommendations/explain'
+              - Effect: Allow
+                Action:
+                  - geo-places:SearchText
+                  - geo-places:SearchNearby
+                  - geo-places:ReverseGeocode
+                Resource: !Sub 'arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default'
+              - Effect: Deny
+                Action: execute-api:Invoke
+                Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/GET/api/v1/stations/*/*'
+  RoleAssignment:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref WebIdentities
+      Roles:
+        authenticated: !GetAtt BrowserApiRole.Arn
+Outputs:
+  VITECOGNITODOMAIN:
+    Value: !Sub 'https://${DomainPrefix}.auth.${AWS::Region}.amazoncognito.com'
+  VITECOGNITOUSERPOOLID:
+    Value: !Ref Users
+  VITECOGNITOCLIENTID:
+    Value: !Ref WebClient
+  VITECOGNITOIDENTITYPOOLID:
+    Value: !Ref WebIdentities

@@ -1,112 +1,58 @@
-# Clear Air Window — Frontend
+# ClearSlot frontend
 
-A responsive React + TypeScript application for a campus cricket captain to choose an area, select nearby grounds and compare practice windows using local air-quality information.
+Open [ClearSlot](https://demo.d3r9ubnps8mtf4.amplifyapp.com/) to find venues, pin a ground, compare activity windows and request an explanation. The hosted app uses live forecasts and requires no sign-in.
 
-## Run locally
+Use Node 22 and the project Python 3.14 environment. Run `npm ci` inside this folder. If a running Vite process has locked the old Windows dependencies, close that process first or run the build in an isolated copy.
 
-Requirements: Node.js 20+ and npm.
+## Signed AWS development
 
-```bash
-npm install
+From the project root, start the server-side signing bridge in a terminal with the existing browser-authenticated AWS profile.
+
+```powershell
+.\.venv\Scripts\python.exe -m frontend.server.signing_proxy
+```
+
+In a second terminal, start Vite. The API bridge runs at `127.0.0.1:8787` and Vite serves the same-origin `/bridge` path at `127.0.0.1:5173`.
+
+```powershell
+cd frontend
+npm ci
 npm run dev
 ```
 
-Open the Vite URL, normally `http://localhost:5173`. Browser geolocation works on HTTPS and `localhost`; the browser prompts only after the user clicks **Use my current location**.
+Open [the local dashboard](http://127.0.0.1:5173). If the AWS session expired, run `aws login --profile clear-air-window --region ap-southeast-2` and restart the bridge. A changed signing session requires a new recommendation before requesting its explanation.
 
-Verify the production build:
+## Local inference
 
-```bash
+For local inference, set `VITE_DATA_MODE=local` in `frontend/.env.local`, start the Python API from the project root and restart Vite. Bootstrap Delhi histories and wait for a new IST issue before testing live local ML on a fresh SQLite database.
+
+```powershell
+.\.venv\Scripts\python.exe -m backend bootstrap --location-id 235 17 6929 8118
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Set `VITE_DATA_MODE=recorded` in `frontend/.env.local` to preview the archived replay build on localhost.
+
+## Build and tests
+
+```powershell
+npm run generate:types
 npm run build
-npm run preview
+npm test
+$env:CAW_BROWSER_CHANNEL = 'chrome'
+npm run test:e2e
 ```
 
-Commit the generated `package-lock.json` and use `npm ci` in continuous integration/Amplify after the lockfile has been created.
+Set `CAW_LIVE_TEST=1` with the signing bridge running to include the genuine signed browser flow. Use installed Chrome or run `npx playwright install chromium` and unset `CAW_BROWSER_CHANNEL`.
 
-## Location experience
+Regenerate the OpenAPI and sanitized assets from the project root with `python -m frontend.server.export_assets`. Follow with `npm run generate:types` in this folder. Serving the dashboard does not require running these generation scripts.
 
-Users can:
+## Demonstration
 
-- grant one-time device location permission;
-- search manually for a campus, neighbourhood or city;
-- change the search area whenever they need;
-- adjust the nearby-ground search radius;
-- choose explicitly from mapped sports-venue candidates on the map or in the list (nothing is preselected); 
-- add a missing campus field by placing a pin and naming it.
+1. Open **Delhi cricket**. Review the recommended venue, estimated PM2.5 and bounds. Pick an alternative in the comparison table and inspect the score breakdown.
+2. Open **Monitoring** to review donor contributions, observation times and effective station count.
+3. Use **Generate AI insights** on the recommendation page. The numerical decision is already visible.
+4. Open **Dhanbad** or **Bengaluru** and inspect the Open-Meteo grid and PM2.5 score. Open **Delhi + Dhanbad** to show separate ranking groups.
+5. Use **Model insights** for the retrospective decision trade-offs.
 
-A map listing is only a suggestion and nothing is preselected. The user must explicitly choose and confirm the correct playing field before using it. Chosen coordinates are included in the recommendation request.
-
-## Map and places providers
-
-For a low-volume hackathon preview, the app uses Leaflet, OpenStreetMap tiles, Nominatim one-off search and Overpass nearby-place discovery. Search is submit-based (not autocomplete), and nearby place responses are cached for 30 minutes in the current browser tab. The original fetch time is retained and the UI marks cached/older results.
-
-**Important commercial limitation:** OpenStreetMap data is open, but the community-operated public tile, geocoding and Overpass servers are not an unlimited free commercial API. They have usage policies, shared capacity and no production availability guarantee. Before launch, route `/api/places/*` through your backend and use a supported commercial provider or self-host the required services. The backend should own caching, rate limits, provider credentials and monitoring. Map tile URL and attribution are configurable using public frontend settings.
-
-`VITE_API_BASE_URL` changes the browser from direct community-service preview mode to backend-proxied place discovery. The backend must implement the three place endpoints in `docs/BACKEND-CONTRACT.md`.
-
-## Data freshness — keep these timestamps distinct
-
-The app deliberately displays:
-
-- **Ground list fetched:** when the map/place directory was originally obtained. Cached results retain the original timestamp and are labelled as cached.
-- **Air-quality data fetched:** when the environmental observation/forecast snapshot was originally fetched. It is `Not connected` until the backend provides a real snapshot.
-- **Comparison prepared:** when the recommendation response was generated.
-- **Station last reported:** the actual source timestamp for an individual monitoring station.
-
-A new API response must not reset station age or replace the original snapshot fetch time. Do not use the fetch timestamp as the station measurement time.
-
-## Preview versus live information
-
-When `VITE_API_BASE_URL` is blank, the application uses a labelled preview. Map locations may be real OpenStreetMap place records or user pins, but there is no live air-quality service. Preview pollution values are illustrative, every option remains `insufficient_data`, and the UI does not claim a reliable recommendation.
-
-Do not remove preview labels until the environmental source is connected and independently validated.
-
-## Connect the backend
-
-Create a `.env` file locally or add the same public configuration in AWS Amplify:
-
-```bash
-VITE_API_BASE_URL=https://your-api-domain.example.com
-```
-
-The frontend expects:
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/places/search?q=...` | Manual location search |
-| `GET` | `/api/places/reverse?latitude=...&longitude=...` | Resolve a device/map coordinate to a place label |
-| `GET` | `/api/places/nearby?latitude=...&longitude=...&radius_km=...` | Nearby sport-place discovery |
-| `GET` | `/api/grounds?latitude=...&longitude=...&radius_km=...` | Ground registry and monitoring-station evidence |
-| `POST` | `/api/recommendations` | Ground/time comparison |
-
-The complete request/response requirements are in [`docs/BACKEND-CONTRACT.md`](docs/BACKEND-CONTRACT.md). Product behaviour and release requirements are in [`docs/PRODUCT-SPEC.md`](docs/PRODUCT-SPEC.md).
-
-Never put pollution-provider, weather-provider or AWS secret credentials in a `VITE_*` variable. Vite embeds those values in public browser code. Restrict any public map key by domain and permitted APIs.
-
-## AWS Amplify Hosting
-
-The repository includes `amplify.yml` for a Vite static frontend.
-
-1. Push the project to GitHub.
-2. Open AWS Amplify and choose **Create new app → Deploy from GitHub**.
-3. Select the repository, branch and repository root.
-4. Build with the included `amplify.yml`; artifact directory is `dist/`.
-5. Add `VITE_API_BASE_URL` when the backend is deployed.
-6. Configure backend CORS for the Amplify domain and local development origin `http://localhost:5173`.
-
-## Team responsibilities
-
-- **Frontend:** one-time location permission, search, ground map, ground selection, planner, comparison, timestamps, stale-cache indicators, responsive UI.
-- **Backend:** provider proxy, place/geocoding endpoints, ground registry, station discovery, environmental ingestion, forecast generation, evidence/freshness rules, official advisory integration and recommendation calculation.
-- **Shared:** keep `src/types/api.ts` and `docs/BACKEND-CONTRACT.md` aligned before changing request/response payloads.
-
-## Product guardrails
-
-- A monitoring station measures air at its own coordinates, not directly at a sports ground.
-- PM2.5 concentration in µg/m³ is not AQI.
-- A data fetch timestamp is not a pollutant measurement timestamp.
-- Cached results preserve their original fetch time.
-- Prediction ranges require empirical coverage validation.
-- Evidence quality is not a probability of health or safety.
-- Never label a ground medically safe.
-- If evidence is insufficient, do not rank options as recommendations.
-- If no official advisory source has been checked, show it as unavailable.
+[Backend contract](docs/BACKEND-CONTRACT.md) · [Product specification](docs/PRODUCT-SPEC.md) · [Hosting plan](docs/HOSTING.md)

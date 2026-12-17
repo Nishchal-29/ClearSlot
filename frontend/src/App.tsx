@@ -1,135 +1,132 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Leaf, MapPin, Menu, RefreshCw, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Leaf, MapPin, Menu, X } from 'lucide-react';
 import { HomePage } from './pages/HomePage';
 import { PlannerPage } from './pages/PlannerPage';
-import { PlacesPage } from './pages/PlacesPage';
-import { ResultsPage } from './pages/ResultsPage';
-import { LocationPage } from './pages/LocationPage';
-import { getGrounds, getRecommendations } from './services/api';
-import { discoverNearbyGrounds, distanceBetweenKm } from './services/osm';
-import type { ActivityRequest, GroundDirectoryResponse, NearbyGround, RecommendationResponse, UserLocation } from './types/api';
-import { formatDateTime } from './components/Status';
+import { apiMode, getRecommendations } from './services/api';
+import { createGroundDirectory, distanceBetweenKm } from './services/osm';
+import { MAX_VENUES, presetPlan, type Preset } from './services/planning';
+import { getRecording } from './services/replay';
+import type { ActivityRequest, GroundDirectoryResponse, RecommendationResponse, RecordedExplanation, UserLocation } from './types/api';
 
-
-export type Page = 'home' | 'location' | 'planner' | 'results' | 'places';
-const LOCATION_SESSION_KEY = 'caw-selected-location-v1';
-
-function readSavedLocation(): UserLocation | null {
+const ResultsPage = lazy(() => import('./pages/ResultsPage').then(module => ({ default: module.ResultsPage })));
+const PlacesPage = lazy(() => import('./pages/PlacesPage').then(module => ({ default: module.PlacesPage })));
+const InsightsPage = lazy(() => import('./pages/InsightsPage').then(module => ({ default: module.InsightsPage })));
+const LocationPage = lazy(() => import('./pages/LocationPage').then(module => ({ default: module.LocationPage })));
+type Page = 'home' | 'location' | 'planner' | 'results' | 'places' | 'insights';
+type Run = { request: ActivityRequest; result: RecommendationResponse; generation: number; capturedAt?: string; explanation?: RecordedExplanation };
+interface Saved { location: UserLocation; directory: GroundDirectoryResponse; ids: string[] }
+const STORE = 'caw-venues-v3';
+const recorded = apiMode === 'recorded';
+const PAGES: { id: Page; label: string }[] = [
+  { id: 'home', label: 'Home' }, { id: 'planner', label: 'Plan activity' }, { id: 'results', label: 'Recommendations' },
+  { id: 'places', label: 'Monitoring' }, { id: 'insights', label: 'Model insights' },
+];
+function savedPlaces(): Saved | null {
   try {
-    const value = sessionStorage.getItem(LOCATION_SESSION_KEY);
-    return value ? JSON.parse(value) as UserLocation : null;
+    const found = JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as Saved | null;
+    return found?.location && Array.isArray(found.directory?.grounds) && Array.isArray(found.ids) ? found : null;
   } catch { return null; }
 }
 
 export default function App() {
   const [page, setPage] = useState<Page>('home');
-  const [location, setLocation] = useState<UserLocation | null>(readSavedLocation);
-  const [directory, setDirectory] = useState<GroundDirectoryResponse | null>(null);
-  const [directoryLoading, setDirectoryLoading] = useState(false);
-  const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
-  const [selectedGroundIds, setSelectedGroundIds] = useState<string[]>([]);
-  const [result, setResult] = useState<RecommendationResponse | null>(null);
+  const [selection, setSelection] = useState<Saved | null>(savedPlaces);
+  const [run, setRun] = useState<Run | null>(null);
   const [lastRequest, setLastRequest] = useState<ActivityRequest | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const sequence = useRef(0);
+  const current = useRef<AbortController | null>(null);
+  useEffect(() => () => current.current?.abort(), []);
 
-  const refreshGrounds = useCallback(async (origin: UserLocation) => {
-    setDirectoryLoading(true);
-    setError('');
+  function cancel(clear = true) {
+    sequence.current++;
+    current.current?.abort();
+    current.current = null;
+    setPending(false);
+    if (clear) setRun(null);
+  }
+  function navigate(next: Page) {
+    if (current.current) cancel(false);
+    setPage(next); setMobile(false); setError('');
+    window.scrollTo({ top: 0 });
+  }
+  function apply(location: UserLocation, directory: GroundDirectoryResponse, ids: string[]) {
+    const value = { location, directory, ids: ids.slice(0, MAX_VENUES) };
+    setSelection(value); setLastRequest(null); cancel();
     try {
-      const radius = directory?.search_radius_km ?? 5;
-      const discovery = await discoverNearbyGrounds(origin, radius);
-      const customPlaces: NearbyGround[] = (directory?.grounds ?? []).flatMap((ground) => ground.location_source === 'custom_pin' && ground.latitude !== null && ground.longitude !== null ? [{
-        ground_id: ground.ground_id, ground_name: ground.ground_name, area: ground.area, latitude: ground.latitude, longitude: ground.longitude, distance_km: distanceBetweenKm(origin.latitude, origin.longitude, ground.latitude, ground.longitude), source: 'custom_pin',
-      }] : []);
-      const mergedPlaces = [...discovery.grounds, ...customPlaces.filter((custom) => !discovery.grounds.some((place) => place.ground_id === custom.ground_id))];
-      const response = await getGrounds(origin, mergedPlaces, discovery.fetched_at, radius, discovery.cache_hit, discovery.cache_stale ?? false, discovery.source);
-      setDirectory(response);
-      setSelectedGroundIds((current) => {
-        const valid = current.filter((id) => response.grounds.some((ground) => ground.ground_id === id));
-        return valid;
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nearby ground information could not be loaded.');
-    } finally { setDirectoryLoading(false); }
-  }, [directory]);
-
-  useEffect(() => {
-    if (location && !directory && !initialLoadAttempted) {
-      setInitialLoadAttempted(true);
-      void refreshGrounds(location);
+      if (apiMode === 'aws') sessionStorage.removeItem(STORE);
+      else sessionStorage.setItem(STORE, JSON.stringify(value));
+    } catch { /* Optional storage. */ }
+    navigate('planner');
+  }
+  async function submit(request: ActivityRequest, preset?: Preset) {
+    if (current.current) return;
+    const generation = ++sequence.current;
+    const controller = new AbortController();
+    current.current = controller;
+    setPending(true); setError(''); setRun(null); setLastRequest(request);
+    if (preset) {
+      const first = request.locations[0];
+      const origin = { label: first.location_name || first.location_id, latitude: first.latitude, longitude: first.longitude, source: 'map_pin' as const };
+      setSelection({ location: origin, ids: request.locations.map(item => item.location_id),
+        directory: createGroundDirectory(origin, request.locations.map(venue => ({
+          ground_id: venue.location_id, ground_name: venue.location_name || venue.location_id,
+          area: 'Demo venue', latitude: venue.latitude, longitude: venue.longitude, source: 'campus_directory',
+          distance_km: distanceBetweenKm(origin.latitude,origin.longitude,venue.latitude,venue.longitude),
+        })), null) });
     }
-  }, [location, directory, initialLoadAttempted, refreshGrounds]);
-
-  function navigate(next: Page, locationJustSelected = false) {
-    if ((next === 'planner' || next === 'places') && !location && !locationJustSelected) next = 'location';
-    setPage(next); setMobileMenuOpen(false); setError('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  async function handleLocationApply(nextLocation: UserLocation, nextDirectory: GroundDirectoryResponse, ids: string[]) {
-    setLocation(nextLocation);
-    try { sessionStorage.setItem(LOCATION_SESSION_KEY, JSON.stringify(nextLocation)); } catch { /* Session storage is optional. */ }
-    setDirectoryLoading(true);
-    setError('');
-    const selectedPlaces: NearbyGround[] = nextDirectory.grounds.flatMap((ground) => ground.latitude === null || ground.longitude === null ? [] : [{
-      ground_id: ground.ground_id, ground_name: ground.ground_name, area: ground.area, latitude: ground.latitude, longitude: ground.longitude, distance_km: distanceBetweenKm(nextLocation.latitude, nextLocation.longitude, ground.latitude, ground.longitude), source: ground.location_source ?? 'campus_directory',
-    }]);
     try {
-      const enriched = await getGrounds(nextLocation, selectedPlaces, nextDirectory.places_fetched_at, nextDirectory.search_radius_km ?? 5, nextDirectory.places_cache_hit ?? false, nextDirectory.places_cache_stale ?? false, nextDirectory.places_fetch_source ?? 'openstreetmap');
-      const enrichedGrounds = enriched.grounds.length ? enriched.grounds : nextDirectory.grounds;
-      setDirectory({ ...enriched, grounds: enrichedGrounds });
-    } catch {
-      setDirectory(nextDirectory);
-      setError('Your ground selections were kept, but live station information could not be refreshed. No environmental recommendation will be made without sufficient data.');
-    }
-    finally { setDirectoryLoading(false); }
-    setSelectedGroundIds(ids);
-    setResult(null);
-    navigate('planner', true);
-  }
-
-  async function handlePlan(request: ActivityRequest) {
-    setLastRequest(request); setSelectedGroundIds(request.ground_ids); setSubmitting(true); setError('');
-    try {
-      const response = await getRecommendations(request);
-      setResult(response); navigate('results');
+      const snapshot: Run = recorded && preset ? { ...await getRecording(preset), generation }
+        : { request, result: await getRecommendations(request, controller.signal), generation };
+      if (sequence.current !== generation) return;
+      setRun(snapshot); setPage('results'); window.scrollTo({ top: 0 });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'We could not compare the selected grounds. Please try again.');
-    } finally { setSubmitting(false); }
+      if (sequence.current === generation) setError(cause instanceof Error ? cause.message : 'The activity could not be evaluated.');
+    } finally {
+      if (sequence.current === generation) { setPending(false); current.current = null; }
+    }
   }
 
-  const navItems: { id: Page; label: string }[] = [
-    { id: 'home', label: 'Home' },
-    { id: 'planner', label: 'Plan practice' },
-    { id: 'places', label: 'Grounds' },
-  ];
-
-  return (
-    <div className="app-shell">
-      <header className="site-header">
-        <button className="brand" onClick={() => navigate('home')} aria-label="Clear Air Window home"><span className="brand-icon"><Leaf size={19} /></span><span>Clear Air <b>Window</b></span></button>
-        <button className="mobile-menu-button" onClick={() => setMobileMenuOpen((value) => !value)} aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}>{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-        <nav className={`main-navigation ${mobileMenuOpen ? 'navigation-open' : ''}`} aria-label="Main navigation">
-          {navItems.map((item) => <button key={item.id} className={page === item.id || (item.id === 'planner' && page === 'results') ? 'nav-item nav-item-active' : 'nav-item'} onClick={() => navigate(item.id)}>{item.label}</button>)}
-        </nav>
-        <div className="header-actions">
-          {location && directory?.places_fetched_at && <div className="header-fetch-time"><span><RefreshCw size={12}/> Ground list {directory.places_cache_hit ? 'cached from' : 'updated'} {formatDateTime(directory.places_fetched_at)}</span></div>}
-          <button className="header-location-button" onClick={() => navigate('location')}><MapPin size={15}/><span>{location ? location.label.split(',').slice(0, 2).join(',') : 'Set location'}</span><b>{location ? 'Change' : 'Choose'}</b></button>
-        </div>
-      </header>
-
-      <main className="main-content">
-        {error && <div className="global-error" role="alert"><AlertCircle size={18}/><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
-        {page === 'home' && <HomePage directory={directory} location={location} onNavigate={navigate} onRefresh={() => location && void refreshGrounds(location)} />}
-        {page === 'location' && <LocationPage initialLocation={location} initialDirectory={directory} initialSelectedGroundIds={selectedGroundIds} onApply={handleLocationApply} onBack={() => navigate('home')} />}
-        {page === 'planner' && <PlannerPage directory={directory} directoryLoading={directoryLoading} onSubmit={handlePlan} loading={submitting} onBack={() => navigate('home')} initialRequest={lastRequest} location={location} initialGroundIds={selectedGroundIds} onChangeLocation={() => navigate('location')} />}
-        {page === 'results' && <ResultsPage result={result} onBack={() => navigate('planner')} onPlanAgain={() => navigate('planner')} onRefresh={() => lastRequest && void handlePlan(lastRequest)} />}
-        {page === 'places' && <PlacesPage directory={directory} loading={directoryLoading} onRefresh={() => location && void refreshGrounds(location)} onChangeLocation={() => navigate('location')} />}
-      </main>
-
-      <footer className="site-footer"><div className="footer-brand"><span className="footer-brand-icon"><Leaf size={15}/></span><b>Clear Air Window</b></div><span>Outdoor plans, backed by clearer information.</span><span className="footer-disclaimer">Not a health clearance. Check official advisories.</span></footer>
-    </div>
-  );
+  return <div className="app-shell">
+    <header className="site-header phase6-header">
+      <button className="brand" onClick={() => navigate('home')} aria-label="ClearSlot home">
+        <span className="brand-icon"><Leaf size={19}/></span><span>Clear<b>Slot</b></span>
+      </button>
+      <button className="mobile-menu-button" onClick={() => setMobile(!mobile)} aria-expanded={mobile}
+        aria-label={mobile ? 'Close navigation' : 'Open navigation'}>{mobile ? <X size={20}/> : <Menu size={20}/>}</button>
+      <nav className={`main-navigation ${mobile ? 'navigation-open' : ''}`} aria-label="Main navigation">
+        {PAGES.filter(item => !recorded || item.id !== 'planner').map(item => <button key={item.id} aria-current={page === item.id ? 'page' : undefined}
+          className={`nav-item ${page === item.id ? 'nav-item-active' : ''}`} onClick={() => navigate(item.id)}>{item.label}</button>)}
+      </nav>
+      {!recorded && <div className="header-actions">
+        <button className="header-location-button" onClick={() => navigate('location')}>
+          <MapPin size={15}/><span>{selection?.directory.campus_name || 'Set location'}</span></button>
+      </div>}
+    </header>
+    <main className="main-content">
+      {error && <div className="global-error" role="alert"><AlertCircle size={18}/><span>{error}</span>
+        <button onClick={() => setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}
+      <Suspense fallback={<p role="status" className="loading-card">Loading dashboard…</p>}>
+        {page === 'home' &&
+          <HomePage directory={selection?.directory ?? null} loading={pending} recorded={recorded}
+            onNavigate={navigate} onPreset={key => void submit(presetPlan(key), key)}/>}
+        {page === 'location' && <LocationPage initialLocation={selection?.location ?? null}
+          initialDirectory={selection?.directory ?? null} initialSelectedGroundIds={selection?.ids ?? []} onApply={apply} onBack={() => navigate('home')}/>}
+        {page === 'planner' && <PlannerPage directory={selection?.directory ?? null}
+          initialGroundIds={lastRequest?.locations.map(venue => venue.location_id) ?? selection?.ids ?? []} initialRequest={lastRequest}
+          loading={pending} onChangeLocation={() => navigate('location')} onEdit={() => cancel()} onSubmit={request => void submit(request)}/>}
+        {page === 'results' && <ResultsPage key={run?.generation ?? 'empty'} result={run?.result ?? null}
+          request={run?.request} capturedAt={run?.capturedAt} recording={run?.explanation} recorded={recorded}
+          onBack={() => navigate(recorded ? 'home' : 'planner')} onMonitoring={() => navigate('places')}/>}
+        {page === 'places' && <PlacesPage key={run?.generation ?? 'empty'} mode={apiMode} directory={selection?.directory ?? null}
+          selectedIds={selection?.ids ?? []} result={run?.result ?? null} recordedAt={run?.capturedAt}
+          onPlan={() => navigate(recorded ? 'home' : 'planner')}/>}
+        {page === 'insights' && <InsightsPage mode={apiMode}/>}
+      </Suspense>
+    </main>
+    <footer className="site-footer"><div className="footer-brand"><span className="footer-brand-icon"><Leaf size={15}/></span><b>ClearSlot</b></div>
+      <span>PM2.5 activity planning</span><span className="footer-disclaimer">Official advisory unavailable</span></footer>
+  </div>;
 }
