@@ -41,9 +41,11 @@ function ForecastLine({ values }: { values: number[] }) {
 
 export function OverviewPage({ result, onNavigate }: Props) {
   const best = result?.recommendations?.[0];
-  const values = result?.forecast?.length ? result.forecast.map((item) => item.pm25_q50) : demoForecast.map((item) => item.value);
-  const trend = result?.forecast?.length ? result.forecast : null;
-  const currentValue = trend?.[0]?.pm25_q50 ?? 72;
+  const values = result?.recommendations?.length
+    ? result.recommendations.map((item) => item.average_pm25.q50)
+    : demoForecast.map((item) => item.value);
+
+  const currentValue = values[0] ?? 72;
 
   return (
     <div className="page-content">
@@ -105,7 +107,7 @@ export function OverviewPage({ result, onNavigate }: Props) {
       {best && (
         <section className="latest-plan-card">
           <div className="latest-plan-icon"><CalendarDays size={20} /></div>
-          <div className="latest-plan-copy"><span className="eyebrow">YOUR LATEST COMPARISON</span><h3>{best.ground_name}</h3><p>{best.start_time}–{best.end_time} · Estimated average PM2.5 {best.avg_pm25_q50} µg/m³</p></div>
+          <div className="latest-plan-copy"><span className="eyebrow">YOUR LATEST COMPARISON</span><h3>{best.ground_name}</h3><p>{best.start_time}–{best.end_time} · Estimated average PM2.5 {best.average_pm25.q50} µg/m³</p></div>
           <button className="button-secondary" onClick={() => onNavigate('planner')}>View details <ArrowRight size={15} /></button>
         </section>
       )}
