@@ -15,7 +15,7 @@ import httpx
 from moto import mock_aws
 
 from backend.app import build_services
-from backend.aws import entrypoints
+from backend.aws import entrypoints, public_access
 from backend.aws.rate_limit import DynamoRateGate
 from backend.aws.repository import DynamoRepository
 from backend.aws.service_factory import CloudConfigurationError, provider_key, validate_settings
@@ -70,6 +70,35 @@ def website_event(path, method="GET", payload=None, *, stage_prefix=True):
 
 
 class AwsTests(unittest.TestCase):
+    def test_public_routes_forward_only_allowlisted_operations(self):
+        event = {"headers": {"x-clearslot-session": "1" * 64}}
+        self.assertEqual(public_access.dispatch(event, "/public/api/v1/recommendations", "POST"), "/api/v1/recommendations")
+        for path, method in (("/public/api/v1/stations/openaq:235/observations", "GET"),
+                             ("/public/api/v1/forecasts/replay", "POST"), ("/public/ready", "POST")):
+            self.assertEqual(public_access.dispatch(event, path, method)["statusCode"], 404)
+        self.assertEqual(public_access.dispatch({}, "/public/api/v1/recommendations/explain", "POST")["statusCode"], 400)
+
+    def test_public_places_bound_provider_scope_and_filter_response(self):
+        with patch.object(public_access, "place_client") as client:
+            client.return_value.search_nearby.return_value = {"ResultItems": [{
+                "Title": "Field", "Position": [77.2, 28.6], "Address": {"Label": "Field", "Street": "Omitted"},
+                "Contacts": ["omitted"],
+            }]}
+            invalid = public_access.places("/places/search-nearby", {"body": '{"position":[77.2,28.6],"radius":10001}'})
+            self.assertEqual(invalid["statusCode"], 422)
+            client.assert_not_called()
+            result = public_access.places("/places/search-nearby", {"body": '{"position":[77.2,28.6],"radius":5000}'})
+            self.assertEqual(json.loads(result["body"])["ResultItems"], [{
+                "Title": "Field", "Position": [77.2, 28.6], "Address": {"Label": "Field"},
+            }])
+            self.assertEqual(client.return_value.search_nearby.call_args.kwargs["IntendedUse"], "SingleUse")
+
+    def test_hosted_preflight_does_not_start_model_or_repository(self):
+        event = {"version": "2.0", "requestContext": {"http": {"method": "OPTIONS"}}}
+        with patch.object(entrypoints, "api_adapter") as adapter:
+            self.assertEqual(entrypoints.api_handler(event, None), {"statusCode": 204, "body": ""})
+        adapter.assert_not_called()
+
     @classmethod
     def setUpClass(cls):
         cls.settings = load_settings().model_copy(update={

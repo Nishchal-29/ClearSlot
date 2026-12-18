@@ -1,16 +1,49 @@
+import { apiMode, hostedLive, requestJson } from './api';
 import type { GeocodedLocation, NearbyGround, NearbyGroundSearchCache, NearbyGroundSearchResult, UserLocation } from '../types/api';
 
-const NOMINATIM = import.meta.env.VITE_NOMINATIM_URL || 'https://nominatim.openstreetmap.org';
-const OVERPASS = import.meta.env.VITE_OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-const SEARCH_CACHE_KEY = 'caw-geocode-cache-v2';
-const GROUND_CACHE_KEY = 'caw-ground-cache-v2';
+const PHOTON = (import.meta.env.VITE_PHOTON_URL || 'https://photon.komoot.io').replace(/\/$/, '');
+const OVERPASS = import.meta.env.VITE_OVERPASS_URL || 'https://overpass.private.coffee/api/interpreter';
+const SEARCH_CACHE_KEY = 'caw-geocode-cache-v3';
+const GROUND_CACHE_KEY = 'caw-ground-cache-v3';
 const GROUND_CACHE_TTL_MS = 30 * 60 * 1000;
 let lastGeocodeRequest = 0;
 
-interface NominatimResult { lat: string; lon: string; display_name: string; name?: string; }
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: { name?: string; street?: string; district?: string; locality?: string; city?: string; state?: string };
+}
+function featureLabel(feature: PhotonFeature) {
+  const { name, street, district, locality, city, state } = feature.properties;
+  return [...new Set([name, street, district, locality, city, state].filter(Boolean))].join(', ');
+}
 interface OverpassElement { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string>; }
-interface PlacesBackendResponse { results?: GeocodedLocation[]; grounds?: NearbyGround[]; fetched_at?: string; cache_hit?: boolean; cache_stale?: boolean; }
+
+interface AmazonPlace {
+  Title?: string;
+  Position?: [number, number];
+  Address?: { Label?: string; Locality?: string; District?: string };
+}
+
+type PlaceRequest = { QueryText: string; BiasPosition: number[]; MaxResults: number }
+  | { QueryPosition: number[]; QueryRadius?: number; MaxResults: number; Filter?: { IncludeCategories: string[] } };
+
+async function amazonPlaces(endpoint: 'search-text' | 'search-nearby' | 'reverse-geocode', payload: PlaceRequest) {
+  if (hostedLive) {
+    const input = 'QueryText' in payload ? { query: payload.QueryText, position: payload.BiasPosition }
+      : { position: payload.QueryPosition, ...(payload.QueryRadius !== undefined ? { radius: payload.QueryRadius } : {}) };
+    const data = await requestJson(`/places/${endpoint}`, input, AbortSignal.timeout(12_000)) as { ResultItems?: AmazonPlace[] };
+    return data.ResultItems ?? [];
+  }
+  const url = `/bridge/places/${endpoint}`;
+  const body = JSON.stringify({ ...payload, Language: 'en', IntendedUse: 'SingleUse' });
+  const headers = { 'Content-Type': 'application/json', 'X-CAW-Frontend': '1' };
+  const response = await fetch(url, { method: 'POST', body, headers, signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) {
+    throw new Error(response.status === 429 ? 'Venue search is busy. Try again shortly.' : 'The place service could not complete this search. Try again or use a pin.');
+  }
+  const data = await response.json() as { ResultItems?: AmazonPlace[] };
+  return data.ResultItems ?? [];
+}
 
 function readCache<T>(key: string): Record<string, T> {
   try { return JSON.parse(sessionStorage.getItem(key) ?? '{}') as Record<string, T>; }
@@ -27,73 +60,65 @@ export function distanceBetweenKm(aLat: number, aLon: number, bLat: number, bLon
   return 2 * r * Math.asin(Math.sqrt(value));
 }
 
-async function respectGeocodeRateLimit() {
-  const wait = Math.max(0, 1100 - (Date.now() - lastGeocodeRequest));
-  if (wait) await new Promise((resolve) => window.setTimeout(resolve, wait));
-  lastGeocodeRequest = Date.now();
+async function geocode(path: string, params: URLSearchParams) {
+  const work = async () => {
+    let last = lastGeocodeRequest;
+    try { last = Math.max(last, Number(localStorage.getItem('caw-geocode-last') || 0)); } catch { /* Storage may be restricted. */ }
+    const wait = Math.max(0, 1100 - (Date.now() - last));
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    lastGeocodeRequest = Date.now();
+    try { localStorage.setItem('caw-geocode-last', String(lastGeocodeRequest)); } catch { /* Optional cross-tab clock. */ }
+    return fetch(`${PHOTON}${path}?${params}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+  };
+  return navigator.locks ? navigator.locks.request('caw-geocode', work) : work();
 }
 
-async function backendJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20_000);
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal });
-    if (!response.ok) throw new Error(response.status === 429 ? 'The place service is busy. Please try again shortly.' : `Place search is unavailable (${response.status}).`);
-    return await response.json() as T;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw new Error('The place search took too long. Please try again.');
-    throw error;
-  } finally { window.clearTimeout(timeout); }
-}
-
-export async function searchLocations(query: string): Promise<GeocodedLocation[]> {
+export async function searchLocations(query: string, centre?: UserLocation | null): Promise<GeocodedLocation[]> {
   const clean = query.trim();
   if (clean.length < 3) throw new Error('Enter at least 3 characters to search for a place.');
+  if (apiMode === 'aws' && !import.meta.env.VITE_PHOTON_URL) {
+    const results = await amazonPlaces('search-text', {
+      QueryText: clean, MaxResults: 5, BiasPosition: centre ? [centre.longitude, centre.latitude] : [79.5, 22.7],
+    });
+    return results.flatMap((row): GeocodedLocation[] => {
+      if (!row.Position || !row.Title) return [];
+      const [longitude, latitude] = row.Position;
+      return [{ latitude, longitude, label: row.Address?.Label ?? row.Title, source: 'search' }];
+    });
+  }
   const key = clean.toLowerCase();
   const cache = readCache<GeocodedLocation[]>(SEARCH_CACHE_KEY);
 
-  // When the backend is configured, its provider/cache policy is authoritative.
-  // Do not reuse browser-cached results created by the public preview provider.
-  if (API_BASE_URL) {
-    const params = new URLSearchParams({ q: clean, limit: '5' });
-    const response = await backendJson<PlacesBackendResponse>(`/api/places/search?${params.toString()}`);
-    return response.results ?? [];
-  }
-
   if (cache[key]) return cache[key];
-  await respectGeocodeRateLimit();
-  const params = new URLSearchParams({ q: clean, format: 'jsonv2', addressdetails: '1', limit: '5' });
-  const response = await fetch(`${NOMINATIM}/search?${params.toString()}`, { headers: { Accept: 'application/json' } });
+  const params = new URLSearchParams({ q: clean, lang: 'en', limit: '5' });
+  const response = await geocode('/api/', params);
   if (!response.ok) throw new Error(response.status === 429 ? 'Place search is temporarily busy. Please wait a moment and try again.' : 'We could not search for that place. Try another name.');
-  const results = await response.json() as NominatimResult[];
-  const mapped = results.map((item) => ({ latitude: Number(item.lat), longitude: Number(item.lon), label: item.display_name, source: 'search' as const })).filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude));
+  const { features } = await response.json() as { features: PhotonFeature[] };
+  const mapped = features.map((feature) => {
+    const [longitude, latitude] = feature.geometry.coordinates;
+    return { latitude, longitude, label: featureLabel(feature), source: 'search' as const };
+  }).filter(item => item.label && Number.isFinite(item.latitude) && Number.isFinite(item.longitude));
   cache[key] = mapped;
   writeCache(SEARCH_CACHE_KEY, cache);
   return mapped;
 }
 
 export async function reverseGeocode(latitude: number, longitude: number): Promise<string> {
-  const key = `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
-  const cache = readCache<string>('caw-reverse-cache-v2');
+  if (apiMode === 'aws' && !import.meta.env.VITE_PHOTON_URL) {
+    const [match] = await amazonPlaces('reverse-geocode', { QueryPosition: [longitude, latitude], MaxResults: 1 });
+    return match?.Title || match?.Address?.Label || coordinateName(latitude, longitude);
+  }
+  const key = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+  const cache = readCache<string>('caw-reverse-cache-v3');
 
-  let label: string;
-  if (API_BASE_URL) {
-    const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude) });
-    const result = await backendJson<{ label?: string }>(`/api/places/reverse?${params.toString()}`);
-    label = result.label ?? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-  } else {
-    if (cache[key]) return cache[key];
-    await respectGeocodeRateLimit();
-    const params = new URLSearchParams({ lat: String(latitude), lon: String(longitude), format: 'jsonv2' });
-    const response = await fetch(`${NOMINATIM}/reverse?${params.toString()}`, { headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error('Coordinates found, but the place name could not be looked up.');
-    const result = await response.json() as { display_name?: string };
-    label = result.display_name ?? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-  }
-  if (!API_BASE_URL) {
-    cache[key] = label;
-    writeCache('caw-reverse-cache-v2', cache);
-  }
+  if (cache[key]) return cache[key];
+  const params = new URLSearchParams({ lat: String(latitude), lon: String(longitude), lang: 'en', limit: '1' });
+  const response = await geocode('/reverse/', params);
+  if (!response.ok) throw new Error('Coordinates found, but the place name could not be looked up.');
+  const { features } = await response.json() as { features: PhotonFeature[] };
+  const label = (features[0] && featureLabel(features[0])) || coordinateName(latitude, longitude);
+  cache[key] = label;
+  writeCache('caw-reverse-cache-v3', cache);
   return label;
 }
 
@@ -119,45 +144,70 @@ export function getCurrentPosition(): Promise<GeolocationPosition> {
 }
 
 export async function discoverNearbyGrounds(location: UserLocation, radiusKm = 5): Promise<NearbyGroundSearchResult> {
+  if (apiMode === 'aws' && !import.meta.env.VITE_OVERPASS_URL) {
+    const results = await amazonPlaces('search-nearby', {
+      QueryPosition: [location.longitude, location.latitude], QueryRadius: Math.round(radiusKm * 1000), MaxResults: 30,
+      Filter: { IncludeCategories: ['sports_field', 'sports_complex-stadium'] },
+    });
+    const grounds = new Map<string, NearbyGround>();
+    for (const row of results) {
+      if (!row.Title || !row.Position || /\bgate\b/i.test(row.Title)) continue;
+      const [longitude, latitude] = row.Position;
+      const distance = distanceBetweenKm(location.latitude, location.longitude, latitude, longitude);
+      if (distance > radiusKm) continue;
+      const id = `place:${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
+      if (grounds.has(id)) continue;
+      grounds.set(id, {
+        ground_id: id, ground_name: row.Title.slice(0, 140),
+        area: row.Address?.District ?? row.Address?.Locality ?? 'Amazon Location place',
+        latitude, longitude, distance_km: distance, source: 'amazon_location',
+      });
+    }
+    return { grounds: [...grounds.values()].sort((a, b) => a.distance_km - b.distance_km),
+      fetched_at: new Date().toISOString(), cache_hit: false, source: 'amazon_location' };
+  }
   const cacheKey = `${location.latitude.toFixed(3)}:${location.longitude.toFixed(3)}:${radiusKm}`;
   const cache = readCache<NearbyGroundSearchCache>(GROUND_CACHE_KEY);
   const cached = cache[cacheKey];
-
-  // Backend provider results always take precedence over preview-provider cache.
-  if (API_BASE_URL) {
-    const params = new URLSearchParams({ latitude: String(location.latitude), longitude: String(location.longitude), radius_km: String(radiusKm) });
-    const response = await backendJson<PlacesBackendResponse>(`/api/places/nearby?${params.toString()}`);
-    if (!response.fetched_at) throw new Error('The place service did not return its original fetch time. Please ask the service owner to include fetched_at.');
-    const grounds = response.grounds ?? [];
-    return { grounds, fetched_at: response.fetched_at, cache_hit: response.cache_hit ?? false, cache_stale: response.cache_stale ?? false, source: 'backend' };
-  }
 
   if (cached && Date.now() - new Date(cached.fetched_at).getTime() < GROUND_CACHE_TTL_MS) {
     return { grounds: cached.grounds, fetched_at: cached.fetched_at, cache_hit: true, source: 'openstreetmap' };
   }
 
-  const radiusMeters = Math.round(radiusKm * 1000);
-  const lat = location.latitude.toFixed(6);
-  const lon = location.longitude.toFixed(6);
-  const query = `[out:json][timeout:25];(nwr["leisure"="pitch"](around:${radiusMeters},${lat},${lon});nwr["leisure"="stadium"](around:${radiusMeters},${lat},${lon});nwr["sport"~"cricket|soccer|football|tennis|basketball"](around:${radiusMeters},${lat},${lon}););out center tags;`;
-  const body = new URLSearchParams({ data: query });
+  const { latitude, longitude } = location;
+  const latitudeDelta = radiusKm / 110.574;
+  const longitudeDelta = Math.min(180, radiusKm / (111.32 * Math.max(0.00001, Math.cos(latitude * Math.PI / 180))));
+  const south = Math.max(-90, latitude - latitudeDelta);
+  const north = Math.min(90, latitude + latitudeDelta);
+  const west = longitude - longitudeDelta;
+  const east = longitude + longitudeDelta;
+  const boxes = longitudeDelta >= 180 ? [[-180, 180]] : west < -180
+    ? [[west + 360, 180], [-180, east]] : east > 180 ? [[west, 180], [-180, east - 360]] : [[west, east]];
+  // Indexed bounding boxes avoid the provider's expensive radial geometry scan.
+  const selectors = boxes.map(([left, right]) => `nwr["leisure"~"^(pitch|stadium|sports_centre)$"](${[south,left,north,right].map(value => value.toFixed(6)).join(',')});`);
+  const query = `[out:json][timeout:15];(${selectors.join('')});out center 300;`;
+  const search = new URL(OVERPASS);
+  search.searchParams.set('data', query);
   try {
-    const response = await fetch(OVERPASS, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body });
+    const response = await fetch(search, { signal: AbortSignal.timeout(18_000) });
     if (!response.ok) throw new Error(response.status === 429 ? 'The open places service is busy. Please try again later.' : 'Nearby sports grounds could not be loaded right now.');
-    const payload = await response.json() as { elements?: OverpassElement[] };
+    if (!response.headers.get('content-type')?.includes('json')) throw new Error('The map provider returned an error. Try again shortly or use a pin.');
+    const payload = await response.json() as { elements?: OverpassElement[]; remark?: string };
+    if (!payload.elements || payload.remark) throw new Error('The map provider could not finish this venue search. Try a smaller radius.');
     const seen = new Set<string>();
     const grounds = (payload.elements ?? []).flatMap((item): NearbyGround[] => {
       const latitude = item.lat ?? item.center?.lat;
       const longitude = item.lon ?? item.center?.lon;
-      if (latitude === undefined || longitude === undefined) return [];
+      if (latitude === undefined || longitude === undefined || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
       const tags = item.tags ?? {};
       const key = `${item.type}:${item.id}`;
       if (seen.has(key)) return [];
       seen.add(key);
       const sport = tags.sport?.replace(/;/g, ', ');
-      const name = tags.name || (sport ? `${sport} sports ground` : tags.leisure?.replace(/_/g, ' ') || 'Sports ground');
+      const name = tags['name:en'] || tags.name || (sport ? `${sport} sports ground` : tags.leisure?.replace(/_/g, ' ') || 'Sports ground');
       return [{ ground_id: `osm:${item.type}:${item.id}`, ground_name: name, area: tags['addr:suburb'] || tags['addr:city'] || 'OpenStreetMap place', latitude, longitude, distance_km: distanceBetweenKm(location.latitude, location.longitude, latitude, longitude), source: 'openstreetmap' }];
-    }).sort((a, b) => a.distance_km - b.distance_km).slice(0, 30);
+    }).filter(ground => ground.distance_km <= radiusKm)
+      .sort((a, b) => a.distance_km - b.distance_km).slice(0, 30);
     const fetchedAt = new Date().toISOString();
     cache[cacheKey] = { grounds, fetched_at: fetchedAt };
     writeCache(GROUND_CACHE_KEY, cache);
@@ -168,34 +218,30 @@ export async function discoverNearbyGrounds(location: UserLocation, radiusKm = 5
   }
 }
 
-export function createGroundDirectory(location: UserLocation, places: NearbyGround[], placesFetchedAt: string | null, radiusKm = 5, cacheHit = false, cacheStale = false, placesSource: 'backend' | 'openstreetmap' = 'openstreetmap') {
+export function createGroundDirectory(location: UserLocation, places: NearbyGround[], placesFetchedAt: string | null, radiusKm = 5, cacheHit = false, cacheStale = false, placesSource: NearbyGroundSearchResult['source'] = 'openstreetmap') {
   return {
-    campus_id: `location_${location.latitude.toFixed(4)}_${location.longitude.toFixed(4)}`,
     campus_name: location.label.split(',').slice(0, 2).join(',').trim(),
-    city: location.label,
-    source: 'sample' as const,
-    fetched_at: null,
     places_fetched_at: placesFetchedAt,
     places_fetch_source: placesSource,
     places_cache_hit: cacheHit,
     places_cache_stale: cacheStale,
     search_origin: location,
     search_radius_km: radiusKm,
-    places_source: placesSource,
     grounds: places.map((place) => ({
       ground_id: place.ground_id,
       ground_name: place.ground_name,
       area: place.area,
       latitude: place.latitude,
       longitude: place.longitude,
-      location_verified: true,
       location_source: place.source,
-      evidence_status: 'insufficient_data' as const,
-      stations: [],
     })),
   };
 }
 
 export function locationFromCoordinates(latitude: number, longitude: number, label: string, source: UserLocation['source']): UserLocation {
   return { latitude, longitude, label, source };
+}
+
+export function coordinateName(latitude: number, longitude: number) {
+  return `Ground at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 }

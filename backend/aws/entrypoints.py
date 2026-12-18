@@ -16,6 +16,7 @@ from backend.jobs import resolve_station_ids, run_forecast_job, run_ingestion_jo
 from backend.provider import ProviderError
 from backend.schemas import StationId, hour, utc
 
+from .public_access import ROUTE_KEYS, dispatch
 from .service_factory import REPOSITORY_ERRORS, aws_settings, create_aws_services
 
 
@@ -130,11 +131,20 @@ def api_handler(event, context):
     if event.get("version") == "2.0":
         request = event["requestContext"]
         http = request["http"]
+        if http["method"] == "OPTIONS":
+            # API Gateway supplies the CORS headers for the configured origin.
+            return {"statusCode": 204, "body": ""}
         stage = request.get("stage")
         path = http["path"]
         prefix = f"/{stage}"
         if stage and stage != "$default" and (path == prefix or path.startswith(prefix + "/")):
-            event = event | {"requestContext": request | {"http": http | {"path": path[len(prefix):] or "/"}}}
+            path = path[len(prefix):] or "/"
+        if request.get("routeKey") in ROUTE_KEYS:
+            result = dispatch(event, path, http["method"])
+            if isinstance(result, dict):
+                return result
+            path = result
+        event = event | {"requestContext": request | {"http": http | {"path": path}}}
     # Mangum uses get_event_loop(); Python 3.14 requires an explicit loop here.
     with asyncio.Runner() as runner:
         runner.get_loop()

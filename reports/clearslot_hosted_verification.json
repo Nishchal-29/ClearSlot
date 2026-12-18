@@ -1,0 +1,54 @@
+{
+  "hostedUrl": "https://demo.d3r9ubnps8mtf4.amplifyapp.com",
+  "liveAws": true,
+  "venueDiscovery": true,
+  "mapWheelZoom": true,
+  "editablePinName": true,
+  "local": true,
+  "regional": true,
+  "mixed": true,
+  "genuineBedrock": true,
+  "placeCalls": [
+    {
+      "path": "/v2/search-text",
+      "status": 200
+    },
+    {
+      "path": "/v2/search-nearby",
+      "status": 200
+    },
+    {
+      "path": "/v2/reverse-geocode",
+      "status": 200
+    }
+  ],
+  "signedResponses": [
+    {
+      "path": "/dev/api/v1/recommendations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/dev/api/v1/recommendations/explain",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/dev/api/v1/recommendations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/dev/api/v1/recommendations/explain",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/dev/api/v1/recommendations",
+      "method": "POST",
+      "status": 200
+    }
+  ],
+  "authenticated_only": true,
+  "origin_cors_verified": true
+}

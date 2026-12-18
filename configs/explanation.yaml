@@ -1,0 +1,7 @@
+enabled: false
+model_id: amazon.nova-lite-v1:0
+region: ap-southeast-2
+max_output_tokens: 400
+temperature: 0.1
+timeout_seconds: 8
+snapshot_minutes: 30

@@ -268,6 +268,25 @@ class DynamoRepository:
             if not condition_failed(error):
                 raise
 
+    def get_recommendation_data(self, category, key):
+        record = self.item(self.job_table, {"job_type":category,"run_key":key})
+        if record and record["expires_at"] > now_utc().timestamp():
+            return {"expires_at":int(record["expires_at"]),"data":json.loads(record["payload"])}
+        return None
+
+    def put_recommendation_data(self, category, key, data, expires_at):
+        try:
+            self.client.put_item(TableName=self.job_table,ConditionExpression=(
+                "attribute_not_exists(job_type) OR expires_at<=:now"),
+                ExpressionAttributeValues=values({":now":int(now_utc().timestamp())}),
+                Item=values({"job_type":category,"run_key":key,"expires_at":expires_at,
+                             "payload":json.dumps(data,allow_nan=False,separators=(",",":"))}))
+        except ClientError as error:
+            if condition_failed(error):
+                return False
+            raise
+        return True
+
     def prune(self, observation_before, forecast_before):
         # The expiry timestamps set on writes govern logical reads and DynamoDB's asynchronous TTL deletion.
         return {"observations": 0, "forecasts": 0, "jobs": 0}

@@ -13,6 +13,10 @@ Parameters:
     Type: String
     Default: ''
     AllowedPattern: '^$|^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
+  BedrockModelId:
+    Type: String
+    Default: ''
+    AllowedValues: ['', 'amazon.nova-lite-v1:0']
   OpenAQSecretArn:
     Type: String
     AllowedPattern: '^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$'
@@ -47,6 +51,7 @@ Parameters:
 Conditions:
   HasAllowedOrigin: !Not [!Equals [!Ref AllowedOrigin, '']]
   HasApiImage: !Not [!Equals [!Ref ApiImageUri, '']]
+  HasBedrockModel: !Not [!Equals [!Ref BedrockModelId, '']]
   HasIngestionCohort: !Not [!Equals [!Ref IngestionCohort, '']]
 Globals:
   Function:
@@ -176,10 +181,16 @@ Resources:
       StageName: !Ref Environment
       Auth:
         EnableIamAuthorizer: true
-        DefaultAuthorizer: AWS_IAM
       DefaultRouteSettings:
         ThrottlingBurstLimit: 5
         ThrottlingRateLimit: 2
+      RouteSettings:
+        'GET /public/{proxy+}':
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+        'POST /public/{proxy+}':
+          ThrottlingBurstLimit: 4
+          ThrottlingRateLimit: 1
       AccessLogSettings:
         DestinationArn: !GetAtt HttpLog.Arn
         Format: '{"request_id":"$context.requestId","route":"$context.routeKey","status":"$context.status","latency_ms":"$context.responseLatency","integration_error":"$context.integrationErrorMessage"}'
@@ -187,8 +198,41 @@ Resources:
         - HasAllowedOrigin
         - AllowOrigins: [!Ref AllowedOrigin]
           AllowMethods: [GET, POST, OPTIONS]
-          AllowHeaders: [Authorization, Content-Type, X-Amz-Date, X-Amz-Security-Token, X-Amz-Content-Sha256, X-Request-ID]
+          AllowHeaders: [Authorization, Content-Type, X-Amz-Date, X-Amz-Security-Token, X-Amz-Content-Sha256, X-Request-ID, X-ClearSlot-Session]
         - !Ref AWS::NoValue
+      DefinitionBody:
+        openapi: '3.0.1'
+        info: { title: !Sub 'clear-air-window-${Environment}', version: '1.0' }
+        paths:
+          /public/{proxy+}:
+            get:
+              security: []
+              responses:
+                '200': { description: Public dashboard read }
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                payloadFormatVersion: '2.0'
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApiFunction.Arn}/invocations'
+            post:
+              security: []
+              responses:
+                '200': { description: Public dashboard request }
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                payloadFormatVersion: '2.0'
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApiFunction.Arn}/invocations'
+          /{proxy+}:
+            options:
+              security: []
+              responses:
+                '204': { description: CORS preflight }
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                payloadFormatVersion: '2.0'
+                uri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApiFunction.Arn}/invocations'
       Tags:
         Project: clear-air-window
         Environment: !Ref Environment
@@ -378,6 +422,23 @@ Resources:
                 Resource:
                   - !GetAtt IngestionFunction.Arn
               - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt JobRuns.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    dynamodb:LeadingKeys: [recommendation_snapshot, recommendation_explanation]
+                  'Null':
+                    dynamodb:LeadingKeys: 'false'
+              - !If
+                - HasBedrockModel
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BedrockModelId}'
+                - !Ref AWS::NoValue
+              - Effect: Allow
+                Action: [geo-places:SearchText, geo-places:SearchNearby, geo-places:ReverseGeocode]
+                Resource: !Sub 'arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default'
+              - Effect: Allow
                 Action: [dynamodb:DescribeTable]
                 Resource:
                   - !GetAtt Stations.Arn
@@ -404,6 +465,9 @@ Resources:
         Variables:
           OPENAQ_SECRET_ARN: !Ref OpenAQSecretArn
           SPATIAL_INGESTION_FUNCTION: !Ref IngestionFunction
+          BEDROCK_ENABLED: !If [HasBedrockModel, 'true', 'false']
+          BEDROCK_MODEL_ID: !If [HasBedrockModel, !Ref BedrockModelId, !Ref AWS::NoValue]
+          BEDROCK_REGION: !Ref AWS::Region
       Events:
         RestrictedHttp:
           Type: HttpApi
@@ -411,6 +475,8 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /{proxy+}
             Method: ANY
+            Auth:
+              Authorizer: AWS_IAM
             PayloadFormatVersion: '2.0'
   MonitoringSchedules:
     Type: AWS::Scheduler::ScheduleGroup

@@ -6,9 +6,11 @@ def describe_window(window, metric, *, primary):
              window.location_name or window.location_id)
     start = window.start_time_ist.strftime("%d %b %H:%M")
     end = window.end_time_ist.strftime("%d %b %H:%M")
-    statistic = "aggregated upper uncertainty bound" if metric == "upper_bound" else "predicted average PM2.5"
+    statistic = {"upper_bound":"aggregated upper uncertainty bound", "balanced_cost":"balanced ranking cost",
+                 "mean_pm25":"predicted average PM2.5"}[metric]
     lead = "Lowest" if primary else "Alternative with"
-    return f"{place}, {start}–{end} IST. {lead} {statistic} of {getattr(window, metric):.1f} µg/m³ in this ranking."
+    units = "" if metric == "balanced_cost" else " µg/m³"
+    return f"{place}, {start}–{end} IST. {lead} {statistic} of {getattr(window, metric):.1f}{units} in this ranking."
 
 
 def describe_result(payload, ranking, comparison, reason):
@@ -17,6 +19,7 @@ def describe_result(payload, ranking, comparison, reason):
             "duration_exceeds_available_window": "The activity duration exceeds the time available.",
             "forecast_coverage_incomplete": "No activity window has complete hourly forecast coverage.",
             "conservative_bounds_unavailable": "Conservative ranking requires local forecasts with complete uncertainty bounds.",
+            "balanced_criteria_unavailable": "Balanced local ranking requires complete uncertainty bounds and monitoring evidence.",
             "separate_forecast_source_rankings": "The available forecasts support separate rankings for different sources or source patterns.",
         }[reason]
     activity = payload.activity_type.replace("_", " ")

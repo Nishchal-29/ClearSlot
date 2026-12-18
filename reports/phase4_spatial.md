@@ -1,70 +1,94 @@
-# Phase 4 spatial PM2.5 estimation
+# Phase 4.1 time-aware spatial PM2.5
 
-Clear Air Window estimates PM2.5 for outdoor venues on a shared six-hour Indian local time grid. The existing station model supplies the local inputs. When local evidence is sparse or stale, the API can use CAMS Global forecasts from Open-Meteo on its approximately 45 km grid. Regional responses supply point estimates and retrieval time. [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+## Request and response
 
-## Run and inspect the APIs
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.app:app
-```
-
-Open local Swagger at `http://127.0.0.1:8000/docs`. It includes the prior station routes and the Phase 4 schemas. Use the local environment configuration for OpenAQ credentials.
+Use `POST /api/v1/locations/forecast` or `POST /api/v1/locations/forecast/batch`. A location needs an ID and coordinates. The name is optional. With no time fields, the API requests the next six IST forecast hours. Supply one of `horizon_hours`, `target_time`, or `start_time` with `end_time`. Ranges include both endpoints. Explicit timestamps require an offset and alignment to an IST hour, and must be strictly in the future. The configurable range size is 12 targets. Use a shared time pattern and mode on the batch, or specify them per item.
 
 ```powershell
-$venue = @{ location_id='ground_001'; location_name='Campus Cricket Ground'; latitude=28.61; longitude=77.21; horizon_hours=6 }
-$body = $venue | ConvertTo-Json -Compress
+$body = @{
+    location_id = 'ground_001'
+    latitude = 28.647
+    longitude = 77.315
+    target_time = '2026-12-16T23:00:00+05:30'
+    forecast_mode = 'local_ml_only'
+} | ConvertTo-Json -Compress
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/locations/forecast -Method Post -ContentType application/json -Body $body
-$batch = @{ locations=@($venue, @{ location_id='dhanbad'; location_name='IIT (ISM) Dhanbad'; latitude=23.814; longitude=86.441 }) } | ConvertTo-Json -Depth 4 -Compress
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/locations/forecast/batch -Method Post -ContentType application/json -Body $batch
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/analytics/spatial
 ```
 
-The batch evaluates each venue independently and shares station inference and duplicate coordinate lookups. Each hour carries its own source, estimate, reliability and station contributions. The response-level contribution list describes the lowest-evidence local hour. In a mixed response, the top-level source identifies local evidence and each hour identifies whether it used that evidence or a regional value. The regional result reports the grid coordinate and leaves uncertainty bounds null. The location issue timestamp identifies the common output time grid. Open-Meteo retrieval time is a separate field, and the provider's model initialization time is not exposed in this integration.
+Use an upcoming hour when rerunning the example. Start the local server with `python -m uvicorn backend.app:app` and open `/docs` for Swagger. The API preserves the six-hour station model limit relative to the **station forecast issue**. A requested timestamp outside that span can use regional forecasts up to 48 hours away when the mode and provider permit it.
 
-## Method and coverage
+| Mode | Behavior |
+| --- | --- |
+| `auto` | Prefer eligible local estimates and fill missing hours with regional forecasts when available. |
+| `local_ml_only` | Use the frozen local model and return a structured reason when it cannot serve the requested hour. |
+| `regional_only` | Request regional forecasts and skip spatial station selection and inference. |
 
-The candidate radius is 50 km. Discovery uses the existing station registry and bounded OpenAQ box requests, followed by Haversine filtering. The spatial API can register discovered metadata, and station forecasts use histories already available through the existing repository. Scheduled ingestion continues to use the explicit Phase 3 cohort. Discovery and regional results use bounded process-local caches. [OpenAQ geospatial queries](https://docs.openaq.org/using-the-api/geospatial)
+An hourly point identifies its source, reason, issue, valid time in UTC and IST, model version, contributing stations and evidence. Each donor reports observation time, observation age at the shared issue, its actual lead and cache status. If donors have different issues, the point reports the newest contributing issue and each donor retains its own. Mixed responses use the top-level source `mixed`. Regional hours report retrieval and grid metadata with null bounds. The score describes data evidence. Its relationship to prediction error is nonmonotonic in the evaluated cohorts.
 
-The policy in `configs/spatial.yaml` permits up to five contributing stations and six hours of observation age. For distance `d` in km and age `a` in hours, the raw weight is `exp(-(d/5 + a/2))`. Dividing each weight by the total yields its contribution to the station median average. The algorithm prefers a shared issue and can combine different issue times for the exact same target timestamp. It deduplicates sensors and colocated stations.
+## Acquisition and verification
 
-The heuristic evidence score incorporates absolute weight, freshness, the effective number of stations, applicability and prediction disagreement. The thresholds are 0.15 for low, 0.35 for moderate and 0.65 for high. The absolute weight gate is 0.015. Bounds begin with the weighted station Q10 and Q90 and expand with distance and a configurable disagreement multiplier. Validation selected a multiplier of zero on the tested grid. Disagreement continues to reduce the reliability score. The displayed range is heuristic and its measured coverage varies by evaluation set. A single contributor can have spatial uncertainty through the distance term.
-
-## Historical evaluation
+The existing inference engine checks available history and model eligibility first. The call can request a refresh for at most two stations per batch. The existing ingestion service uses its configured 72-hour bootstrap window and the frozen features use the 25-slot model lookback. Locally, the request waits up to three seconds for bounded refresh. For sustained local prewarming, use the command below. AWS can enqueue the existing ingestion Lambda and return a pending or fallback response. DynamoDB conditionally reserves refreshes per station for 15 minutes. The worker retains its shared OpenAQ rate limit and stable duplicate-job checks. Measurements become eligible only at a forecast issue after their real availability. [Lambda asynchronous invocation](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html)
 
 ```powershell
-.\.venv\Scripts\python.exe -m evaluation.spatial_evaluation
-.\.venv\Scripts\python.exe -m unittest discover -s tests -q
-.\.venv\Scripts\python.exe -m evaluation.spatial_smoke --output demo_assets/spatial/local_live_smoke.json
+python -m evaluation.phase41_prewarm 28.62 77.24 --limit 2 --location-id 6929 --location-id 8118 --ingest --db data/runtime/phase41-prewarm.sqlite
+python -m evaluation.phase41_live --prewarm-db data/runtime/phase41-prewarm.sqlite
+python -m unittest discover -s tests -q
 ```
 
-The evaluation hides each target's station forecast and compares its recorded concentration with forecasts from other stations. The unseen-target protocol uses the geographical holdout bundle and removes the entire withheld group from the donor set. The seen-target protocol uses the production bundle, whose station models were trained on the target locations. Both use causal historical features at 06:00 and 18:00 IST. Historical observation timestamps proxy for arrival time because archived ingestion timestamps are absent. The chronological calibration partition selects the narrowest range achieving 80% empirical coverage, then the final test is scored separately.
+The live verifier reads Sydney station history at the cutoff, preserves measurement availability, and recomputes forecasts in a temporary SQLite repository with the frozen model. It verifies donor weights and compares station quantiles against the deployed worker when the issue matches. Deployment smoke checks are a separate step after release approval.
 
-| Test target | Labelled cases | Local estimate availability | Gated MAE | Gated RMSE | Range coverage | Mean width |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Unseen | 5,921 | 61.3% | 44.65 | 69.36 | 74.9% | 120.95 |
-| Seen | 23,109 | 10.9% | 42.22 | 60.27 | 69.3% | 106.72 |
+The existing cohort is `openaq:235`, `openaq:17` and `openaq:6952`. At the initial audit all three were feature-eligible. Anand Vihar and R K Puram provide two independently reporting Delhi donors. Sirsa remains part of the current regional cohort. The live report records coordinates, ingestion timestamps, recent row counts and forecast issues. [Live inference verification](live_inference_verification.json)
 
-Errors and widths are in µg/m³. On the common accepted unseen cases, distance and freshness weighting had MAE 44.65, followed by inverse distance at 45.42, nearest at 46.84 and equal weight at 47.62. On comparable seen cases, equal weight led at 40.64, followed by inverse distance at 41.58, the proposed method at 42.22 and nearest at 48.12. The service retains distance and freshness weighting for its unseen-venue objective. Station density and evidence gating constrain coverage, and the error and coverage figures apply to the sampled historical case mix.
+For the five-station ingestion proposal, a check at the 23:00 IST issue on December 16, 2026 found 59 usable PM2.5 rows at `openaq:6929` (Major Dhyan Chand National Stadium) and 70 at `openaq:8118` (New Delhi). Their latest observations were approximately three hours and one hour old, respectively. Both stations were in the model domain and produced all six horizons in local model checks. At the current twice-hourly cadence, polling their three sensors adds approximately six OpenAQ sensor requests per hour. [Ingestion cohort review](phase41_cohort_review.json)
 
-The full report is in [spatial_evaluation.json](spatial_evaluation.json). The executed notebooks in `notebooks/12_*.ipynb`, `13_*.ipynb` and `14_*.ipynb` show station coverage, error breakdowns and venue estimates. The assets in `demo_assets/spatial/` provide summary metrics, station coordinates, case rows and clearly labelled illustrative examples. Local live results are in `demo_assets/spatial/local_live_smoke.json`.
+After approval, the existing ingestion Lambda registered both stations. A DynamoDB read verified 61 usable PM2.5 rows for `openaq:6929`, with a latest observation at 23:00 IST on December 16, and 70 for `openaq:8118`, with a latest observation at 00:00 IST on December 17. At the freshness check both measurements were under two hours old. CloudFormation then applied `phase41-ingestion-cohort-review-20261216-173121` in place and reached `UPDATE_COMPLETE`. The change set touched only the ingestion schedule target.
 
-The local live run returned HTTP 200 with six regional forecasts for each venue. The Delhi case took 4.65 s with OpenAQ discovery, rural Punjab took 1.85 s, Dhanbad took 1.03 s, and Bengaluru took 1.10 s. The four-location batch took 0.55 s with cached provider results. Local SQLite histories were too old or absent for these requests. Fixture tests separately verified successful single-station and multi-station estimation, mixed issue alignment, partial responses and provider timeout recovery.
+The first expanded automatic run, scheduled for 00:50 IST on December 17, succeeded for all five stations. The DynamoDB job audit, station fetch timestamps, and matching CloudWatch logs confirm both new stations were polled successfully. The worker deduplicated 14 readings from `openaq:6929` across two sensors and six readings from `openaq:8118`; each was already stored at bootstrap. The forecast schedule matched its pre-deployment configuration and still targets the original three stations at five minutes past each hour. [Cohort activation and scheduled-run evidence](phase41_cohort_activation.json)
+
+The post-activation pre-demo run passed all four signed checks for the 02:00 IST target on December 17. Anand Vihar and R K Puram returned local ML estimates. Dhanbad and Bengaluru returned regional fallback forecasts. The verifier used a 00:00 IST issue cutoff, so the new stations' readings, which first became available after 00:44 IST, were excluded from the issue-time history for that run. Their fresh observations and automatic fetch timestamps are recorded in the activation evidence. [Post-activation demo responses](phase41_predemo_after_cohort.json)
+
+## Evaluation and model selection
+
+```powershell
+python -m evaluation.spatial_optimization
+```
+
+The search compared six weighting methods and the requested distance and freshness grids on the chronological validation partition. It used natural observations and reconstructed two- and four-hour reporting delays. Candidate policies had to stay within two percentage points of the original policy's gated validation availability. Robust distance and freshness weighting selected 5 km and 2 hours. It downweights donor medians that disagree strongly with the other donors. The retrospective final comparison reuses the previously examined October–November period and the geographic holdout. Natural features use measurement timestamps as proxies for unavailable historical arrival timestamps. Controlled delays mask readings before constructing frozen features.
+
+| Metric | Phase 4 | Phase 4.1 |
+| --- | ---: | ---: |
+| Unseen MAE (µg/m³) | 44.65 | 43.95 |
+| Unseen RMSE (µg/m³) | 69.36 | 68.64 |
+| Seen MAE (µg/m³) | 42.22 | 42.15 |
+| Unseen local forecast availability | 61.3% | 61.4% |
+| Seen local forecast availability | 10.9% | 10.9% |
+| Unseen interval coverage | 74.9% | 75.4% |
+| Seen interval coverage | 69.3% | 69.9% |
+| Unseen mean interval width (µg/m³) | 120.95 | 119.56 |
+| Local live ML verification | 0 of 4 | 3 of 3 on a separate live-observation venue sample |
+
+There were 5,921 unseen and 23,109 seen target-hour cases in each retrospective population. The methods both accepted 3,599 identical unseen cases, with MAE 44.76 in Phase 4 and 43.95 in Phase 4.1. On 2,489 identical seen cases, MAE was 42.16 and 42.12. On 3,637 comparable unseen cases in Phase 4.1, spatial persistence had MAE 51.20, nearest-station ML 46.97, inverse-distance ML 45.48 and optimized ML 43.95. The simultaneous-observation diagnostic reached MAE 39.07 and uses information available only for offline diagnosis. Equal-weight ML still led the comparable seen subset at MAE 40.95 versus 42.15 for the selected policy.
+
+The gate accepted 14.6%, 10.9%, 7.6%, 0% and 0% of the matched reporting-delay cases at 0, 1, 2, 4 and 6 hours. Stricter evidence thresholds did not consistently reduce held-out error. The calibration partition selected zero global and per-lead padding, so the deployed conformal step leaves the underlying ranges at their fitted width. The 80% nominal target was missed on the reused benchmark. Distance-group padding achieved 77.5% unseen coverage with a 123.7 µg/m³ mean range. A conservative daily maximum residual experiment reached 96.4% with a 242.6 µg/m³ mean range. Seasonal calibration had samples for the non-winter group only. These results are retrospective and retain dependence between neighboring stations and time slots.
+
+The release-policy live check used the 21:00 IST issue on 16 December 2026. Anand Vihar, R K Puram and the East Delhi comparison venue all returned genuine `local_ml_only` estimates with two contributors. Measured local HTTP request times were 396, 398 and 314 ms. The explicit-hour and inclusive-range checks succeeded. Dhanbad and Bengaluru returned regional estimates in 1.81 and 1.51 seconds. Delhi at lead eight returned a regional value in `auto` and `unsupported_horizon` in local-only mode. Both newly prewarmed stations returned `forecast_pending` for the elapsed issue. Regression tests exercised provider timeouts using controlled responses.
+
+At 22:01 IST, the same prewarmed histories supported the 22:00 issue. The local API generated a two-station ML estimate at each newly prewarmed location and reused the station forecasts on the second request. Their latest admissible records had become available at 21:12:46 and 21:12:50 IST. This follow-up used the actual next hour and preserved the original retrieval times. [Live verification details](live_inference_verification.json)
+
+No paired archived operational Open-Meteo forecasts were established. To see future paired forecasts, run `python -m evaluation.phase41_prospective collect <verification-station-id> <latitude> <longitude>` against a local server. The command records exact target timestamps, both modes and donor identifiers. The matching `score` command uses actual observations once available and skips cases where the verification station contributed to the local estimate.
+
+[Full evaluation](spatial_evaluation_v2.json) · [Parameter selection](spatial_parameter_selection.json) · [Uncertainty calibration](uncertainty_calibration.json) · [ML baselines](ml_contribution_evaluation.json)
 
 ## AWS release and rollback
 
-The existing Sydney stack is `clear-air-window-dev`. Its IAM-authenticated `ANY /{proxy+}` route forwards to the existing API Lambda. The API image still runs at 1,536 MiB with a 28-second timeout and two reserved executions. The spatial phases have a combined configured budget of 17 seconds plus up to two seconds for the initial station registry lookup. External calls and API batches are bounded. DynamoDB operations, Lambda cold starts and in-flight inference add to request duration.
+The selected Region is Sydney (`ap-southeast-2`). The Phase 4.1 release sets `ApiImageUri` for the IAM-authenticated API and grants its role `lambda:InvokeFunction` on the existing ingestion function alone. Runtime memory is 1.5 GiB with a 28-second timeout and two reserved API executions. Discovery, forecasting, regional and bootstrap stages have 20 combined configured seconds, plus up to two seconds for the initial registry lookup.
 
-The release adds the optional stack parameter `ApiImageUri`. Setting it updates the API image, while the scheduled workers continue to use the shared `ImageUri`. The image contains the estimator, configuration and spatial summary. Evaluation datasets and notebook dependencies stay in the development workspace.
+The local image is `clear-air-window:phase41-local`, with Linux image ID `sha256:9681b44b188141bff43ee4290d26dbecd8aed77300183661f522d81e488f161c`. Frozen replay matched all 18 quantiles exactly. SAM lint passed. Before the browser sign-in refresh, CloudFormation rejected the previews with `The security token included in the request is invalid` even though the read-only stack and STS checks succeeded.
 
-CloudFormation preview `phase4-api-preview-20261216-132245` shows an in-place API Lambda code update and dynamic reevaluation of its existing HTTP integration. The preview contains zero additions, replacements or deletions. The active stack still uses the Phase 3 image with schedules enabled.
+The browser-based `aws login --profile clear-air-window` refresh resolved the CloudFormation token error using the existing project role. ECR verified that the published release digest `sha256:06d1e46bc7d5b4782cc6603448d8ca06649f4ad42c0cb43de722d97bf7de0d57` resolves to the replay-tested image. CloudFormation applied `phase41-release-20261216-172634` and reached `UPDATE_COMPLETE`. The plan updated the API image, its environment and its role in place, and reevaluated the HTTP API integration. Validation confirmed the API still uses AWS_IAM, unsigned readiness returns 403, signed readiness and spatial analytics return 200, and the added invoke permission targets the existing ingestion Lambda ARN alone. The worker image digests and three-station cohort were verified after the update.
 
-The approval gate covers publishing `clear-air-window:phase4-local` to the existing ECR repository and applying a fresh change set with the resulting immutable digest. Its Linux image ID is `sha256:6f2726c98b59eadacdb11214f6f2120dbd8183098cf468d97266ea75b1263e11`, and replay matched all 18 frozen quantiles exactly. The preview uses a placeholder and serves only for review. After approval, follow the [AWS runbook](../infrastructure/README.md) to push and verify the digest. Create an UPDATE change set from `infrastructure/template.yaml` with `ApiImageUri` set to the published digest and `UsePreviousValue` for every other deployed parameter. Execute after checking that the API update is in place, then run the verification commands.
+All four signed live requests returned HTTP 200 for the December 17, 2026 00:00 IST target. Anand Vihar (`28.647, 77.315`) and R K Puram (`28.566, 77.176`) returned `local_ml_estimate`. Dhanbad (`23.814, 86.441`) and Bengaluru (`12.976, 77.599`) returned `regional_api_fallback`. The saved evidence includes the exact payloads, full responses, station contributions, DynamoDB checks of the local estimates, and matching CloudWatch request IDs for all four calls. [Live demonstration evidence](phase41_deployed_demo.json)
 
-```powershell
-.\.venv\Scripts\python.exe -m evaluation.spatial_smoke --aws --output demo_assets/spatial/aws_live_smoke.json
-aws logs tail /aws/lambda/clear-air-window-dev-api --since 15m --profile clear-air-window --region ap-southeast-2
-```
+Run `python -m evaluation.phase41_predemo --output reports/phase41_predemo_latest.json` to repeat the signed demo, freshness and provenance checks. To roll back, reapply the previous template and parameters through a reviewed change set. An empty `ApiImageUri` selects the existing shared Phase 3 image.
 
-To roll back the API, use another UPDATE change set that sets `ApiImageUri` to the previous image digest, or an empty value to use the shared Phase 3 image. Review the change set and preserve all other parameters.
-
-At 1,000 new spatial API requests a month, two billed seconds per request and the existing 1.5 GiB memory setting, estimated incremental Lambda compute and HTTP requests total about US$0.052 monthly before allowances. DynamoDB operations, logs and ECR storage add usage-based costs. The release reuses the current resources and the existing scheduled cohort. [AWS Lambda pricing](https://aws.amazon.com/lambda/pricing/) · [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
+At 1,000 additional API requests at two billed seconds each, plus 200 ingestion invocations at ten seconds each, the estimated incremental Lambda compute and HTTP request cost is about US$0.085 per month before credits, DynamoDB operations, log volume and ECR storage. The optional cohort expansion is separate. If two added donors increase each of the 1,440 monthly scheduled jobs by two to eight billed seconds at 1 GiB, Lambda compute adds roughly US$0.05–0.19 per month before allowances. [AWS Lambda pricing](https://aws.amazon.com/lambda/pricing/) · [API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
