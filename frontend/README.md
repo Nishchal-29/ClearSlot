@@ -1,90 +1,58 @@
+# Clear Air Window — simplified frontend
 
-# Clear Air Window — ClearSlot Frontend
+This folder is a focused replacement for the existing `frontend/` directory in `Nishchal-29/ClearSlot`. It keeps the current public API shape and reduces the everyday experience to four destinations: Home, Plan activity, My grounds and About.
 
-Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality forecasts and monitoring information.
+## Product decisions implemented
 
-The application is built with React, TypeScript and Vite. It connects to the existing ClearSlot AWS backend and keeps the everyday user experience focused on planning, comparing and deciding.
+- One clear primary action: **Plan an activity**.
+- A short two-stage planning flow: choose grounds, then set activity availability.
+- Recommendations appear as the result of planning, not as another top-level dashboard.
+- The default results view shows the leading option and a small number of alternatives. Technical provenance is expandable under **Why this option?**.
+- Local station-based and regional forecast groups remain separate when the API says they are not directly comparable. The interface does not invent an overall winner.
+- The data-source name, forecast issue time, comparison preparation time, latest contributing station observation and observation age are displayed when the API provides them.
+- No ground is described as medically safe. The footer and result page retain a short health/advisory limitation.
+- The About page explains the product in plain language; the optional technical section is collapsed by default.
+- The everyday interface does not use internal engineering terminology.
 
-## Product experience
+## Important persistence boundary
 
-The application has four main destinations:
-
-- **Home:** A simple introduction and primary activity-planning action.
-- **Plan activity:** Choose grounds, activity duration and availability.
-- **My Grounds:** Save frequently used grounds for future planning.
-- **About:** Understand the service, its data sources and limitations.
-
-Recommendations appear after the user completes the planning flow.
-
-The results page prioritizes the leading option and a small number of alternatives. Technical evidence is available through expandable details.
-
-Local station-based and regional forecasts remain separate when their results are not directly comparable.
-
-The application distinguishes between:
-- Station observation time.
-- Forecast issue time.
-- Regional forecast retrieval time.
-- Comparison preparation time.
-
-It never presents a lower estimated PM2.5 concentration as a guarantee of medical safety.
-
-## Ground persistence
-
-My Grounds currently saves favourites in the browser's localStorage.
-
-This is not yet account-based or DynamoDB persistence.
-
-Cross-device saving requires authenticated user identity and backend endpoints:
+**My grounds currently saves favourites in this browser's `localStorage` only.** It does not claim account-based or DynamoDB persistence. The current backend repository has station, observation, forecast and scheduled-job storage, but does not expose authenticated user-ground endpoints. Cross-device saving requires an authenticated user identity and backend endpoints such as:
 
 - `GET /api/v1/me/grounds`
 - `PUT /api/v1/me/grounds/{ground_id}`
 - `DELETE /api/v1/me/grounds/{ground_id}`
 
-Do not describe grounds as cloud-saved until these endpoints and their DynamoDB implementation have been deployed and tested.
+Do not describe this as cloud-saved until those routes and their DynamoDB storage are implemented and tested.
 
-## Hosted application
+## Environment configuration
 
-Open the [ClearSlot live application](https://demo.d3r9ubnps8mtf4.amplifyapp.com/).
+Copy `.env.example` to `.env` for local development and set the existing public API endpoint, including `/dev/public`:
 
-The hosted application uses the existing AWS API Gateway public routes. Visitors do not need AWS credentials or an AWS account.
-
-Place searches are handled by the existing Amazon Location integration. OpenStreetMap provides the map tiles.
-
-Live API requests and place searches can incur AWS usage charges.
-
-## Technology stack
-
-- React and TypeScript
-- Vite
-- Leaflet and OpenStreetMap
-- AWS Amplify Hosting
-- Amazon API Gateway
-- AWS Lambda
-- Amazon DynamoDB
-- Amazon EventBridge
-
-## Requirements
-
-- Node.js 22
-- npm
-- Python 3.14 project environment for signed AWS development and local inference
-
-## Installation
-
-From the repository:
-
-```bash
-cd frontend
-npm ci
+```env
+VITE_PUBLIC_API_URL=https://YOUR_API_ID.execute-api.ap-southeast-2.amazonaws.com/dev/public
 ```
 
-Start the development server:
+The public endpoint is browser configuration, not a secret. Do not put AWS credentials, OpenAQ keys or provider secrets in any `VITE_*` variable.
+
+When `VITE_PUBLIC_API_URL` is present:
+
+- activity comparison calls `POST /api/v1/recommendations`;
+- place search uses the existing public `/places/search-text`, `/places/search-nearby` and `/places/reverse-geocode` routes;
+- recommendation POSTs include the per-tab `X-ClearSlot-Session` header expected by the public API gateway.
+
+Without the API URL, location search uses Photon and nearby-place discovery uses the Overpass community service for low-volume preview only. Live activity comparisons are disabled; the frontend does not substitute invented PM2.5 values.
+
+OpenStreetMap tiles include attribution. Public Photon/Overpass/tile services are shared community infrastructure, not an unlimited commercial API or a production SLA. Use the existing Amazon Location proxy for live place search and choose a properly supported tile/places provider for commercial scale.
+
+Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality forecasts and monitoring information.
+
+Requirements: Node.js 22 and npm.
 
 ```bash
 npm run dev
 ```
 
-Open the Vite URL, normally:
+Open the Vite URL shown in the terminal, normally `http://localhost:5173`.
 
 `http://localhost:5173`
 
@@ -192,85 +160,29 @@ Verify the TypeScript and production build:
 npm run build
 ```
 
-Run unit tests:
+The build script performs a TypeScript check and a Vite production build. Generate and commit `package-lock.json` after the first successful `npm install`; after that, change the Amplify pre-build command from `npm install` to `npm ci` for reproducible CI builds.
 
-```bash
-npm test
-```
+## AWS Amplify monorepo hosting
 
-Run browser tests:
+The repository is a monorepo. Keep the Amplify app root set to `frontend` and use the monorepo `applications` structure in `amplify.yml`. Build output is `dist/`.
 
-```bash
-npm run test:e2e
-```
+In Amplify environment variables, set `VITE_PUBLIC_API_URL` to the existing Sydney public API base URL. Do not replace it with the old prototype variable `VITE_API_BASE_URL`. Keep the current API Gateway CORS origin aligned with the deployed Amplify domain.
 
-For Chrome-based browser testing on Windows:
+## Timestamp semantics
 
-```powershell
-$env:CAW_BROWSER_CHANNEL = 'chrome'
-npm run test:e2e
-```
+The existing recommendation API provides `requested_at`, `forecast_issue_at`, `generated_at`, station `observed_at`, and regional `retrieved_at` where applicable.
 
-For genuine signed AWS browser tests, start the signing bridge and set:
+- **Forecast issued** means the forecast's issue time.
+- **Comparison prepared** means when the recommendation calculation completed.
+- **Station report time** means the source observation timestamp.
+- **Regional forecast retrieved** means the regional provider retrieval timestamp when available.
 
-```powershell
-$env:CAW_LIVE_TEST = '1'
-```
+The current local station contribution schema does not expose a separate ingestion/fetch timestamp in the recommendation response. The UI therefore does not relabel `generated_at` as a data-fetch time. To show the exact time the service retrieved local station observations, the backend should add a distinct source-fetch/ingestion timestamp to the response.
 
-Playwright Chromium can also be installed using:
+## Files
 
-```bash
-npx playwright install chromium
-```
-
-## Backend and API integration
-
-The frontend uses the existing API contract.
-
-Important endpoints include:
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/v1/recommendations` | Compare activity windows |
-| POST | `/api/v1/recommendations/explain` | Generate an explanation |
-| POST | `/api/v1/locations/forecast` | Forecast at a location |
-| POST | `/api/v1/locations/forecast/batch` | Forecast multiple locations |
-| GET | `/api/v1/stations/{station_id}` | Retrieve station information |
-| GET | `/api/v1/analytics/summary` | Retrieve summary statistics |
-
-Refer to:
-
-- `docs/BACKEND-CONTRACT.md`
-- `docs/PRODUCT-SPEC.md`
-- `docs/HOSTING.md`
-- `docs/phase6-openapi.json`
-
-## AWS Amplify deployment
-
-The application is hosted as part of the ClearSlot monorepo.
-
-Important configuration:
-
-| Setting | Value |
-|---|---|
-| Repository | Nishchal-29/ClearSlot |
-| Branch | main |
-| App root | frontend |
-| Runtime | Node.js 22 |
-| Build command | npm run build |
-| Install command | npm ci |
-| Output directory | dist |
-
-Keep the existing monorepo configuration in `amplify.yml`.
-
-Configure `VITE_PUBLIC_API_URL` in Amplify's environment settings and ensure API Gateway CORS allows the deployed frontend origin.
-
-## Data transparency and limitations
-
-The interface distinguishes direct station observations from forecasts and spatial estimates.
-
-A regional forecast must not be presented as a direct measurement at an individual sports ground.
-
-Prediction ranges are estimates, not guarantees. If available evidence is insufficient, the application must communicate that limitation rather than produce an unsupported recommendation.
-
-The public OpenStreetMap tile and community place-search services have usage policies and are intended for low-volume demonstration use. Production usage requires an appropriate service provider or supported infrastructure.
+- `src/App.tsx`: primary flows, location selection, API integration and result display.
+- `src/styles.css`: responsive design system and layouts.
+- `src/main.tsx`: application entry point.
+- `.env.example`: public frontend configuration template.
+- `amplify.yml`: monorepo build configuration.
