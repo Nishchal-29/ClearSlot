@@ -1,18 +1,134 @@
-# ClearSlot frontend
 
-Open [ClearSlot](https://demo.d3r9ubnps8mtf4.amplifyapp.com/) to find venues, pin a ground, compare activity windows and request an explanation. The hosted app uses live forecasts and requires no sign-in.
+# Clear Air Window — ClearSlot Frontend
 
-Use Node 22 and the project Python 3.14 environment. Run `npm ci` inside this folder. If a running Vite process has locked the old Windows dependencies, close that process first or run the build in an isolated copy.
+Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality forecasts and monitoring information.
+
+The application is built with React, TypeScript and Vite. It connects to the existing ClearSlot AWS backend and keeps the everyday user experience focused on planning, comparing and deciding.
+
+## Product experience
+
+The application has four main destinations:
+
+- **Home:** A simple introduction and primary activity-planning action.
+- **Plan activity:** Choose grounds, activity duration and availability.
+- **My Grounds:** Save frequently used grounds for future planning.
+- **About:** Understand the service, its data sources and limitations.
+
+Recommendations appear after the user completes the planning flow.
+
+The results page prioritizes the leading option and a small number of alternatives. Technical evidence is available through expandable details.
+
+Local station-based and regional forecasts remain separate when their results are not directly comparable.
+
+The application distinguishes between:
+- Station observation time.
+- Forecast issue time.
+- Regional forecast retrieval time.
+- Comparison preparation time.
+
+It never presents a lower estimated PM2.5 concentration as a guarantee of medical safety.
+
+## Ground persistence
+
+My Grounds currently saves favourites in the browser's localStorage.
+
+This is not yet account-based or DynamoDB persistence.
+
+Cross-device saving requires authenticated user identity and backend endpoints:
+
+- `GET /api/v1/me/grounds`
+- `PUT /api/v1/me/grounds/{ground_id}`
+- `DELETE /api/v1/me/grounds/{ground_id}`
+
+Do not describe grounds as cloud-saved until these endpoints and their DynamoDB implementation have been deployed and tested.
+
+## Hosted application
+
+Open the [ClearSlot live application](https://demo.d3r9ubnps8mtf4.amplifyapp.com/).
+
+The hosted application uses the existing AWS API Gateway public routes. Visitors do not need AWS credentials or an AWS account.
+
+Place searches are handled by the existing Amazon Location integration. OpenStreetMap provides the map tiles.
+
+Live API requests and place searches can incur AWS usage charges.
+
+## Technology stack
+
+- React and TypeScript
+- Vite
+- Leaflet and OpenStreetMap
+- AWS Amplify Hosting
+- Amazon API Gateway
+- AWS Lambda
+- Amazon DynamoDB
+- Amazon EventBridge
+
+## Requirements
+
+- Node.js 22
+- npm
+- Python 3.14 project environment for signed AWS development and local inference
+
+## Installation
+
+From the repository:
+
+```bash
+cd frontend
+npm ci
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open the Vite URL, normally:
+
+`http://localhost:5173`
+
+## Environment configuration
+
+Copy `.env.example` to `.env.local` when local overrides are required.
+
+The hosted live build uses:
+
+```env
+VITE_PUBLIC_API_URL=https://YOUR_API_ID.execute-api.ap-southeast-2.amazonaws.com/dev/public
+```
+
+Use the existing deployed API URL, including `/dev/public`.
+
+Other optional settings:
+
+```env
+VITE_DATA_MODE=
+VITE_MAP_TILE_URL=
+VITE_MAP_ATTRIBUTION=&copy; OpenStreetMap contributors
+VITE_PHOTON_URL=
+VITE_OVERPASS_URL=
+```
+
+Do not place AWS credentials, OpenAQ API keys or other private secrets in Vite environment variables.
+
+`VITE_PUBLIC_API_URL` is public browser configuration, not a secret.
 
 ## Signed AWS development
 
-From the project root, start the server-side signing bridge in a terminal with the existing browser-authenticated AWS profile.
+Local live AWS requests use the server-side signing bridge.
+
+From the repository root, start the bridge in the first terminal:
 
 ```powershell
 .\.venv\Scripts\python.exe -m frontend.server.signing_proxy
 ```
 
-In a second terminal, start Vite. The API bridge runs at `127.0.0.1:8787` and Vite serves the same-origin `/bridge` path at `127.0.0.1:5173`.
+The bridge runs at:
+
+`http://127.0.0.1:8787`
+
+In a second terminal:
 
 ```powershell
 cd frontend
@@ -20,39 +136,141 @@ npm ci
 npm run dev
 ```
 
-Open [the local dashboard](http://127.0.0.1:5173). If the AWS session expired, run `aws login --profile clear-air-window --region ap-southeast-2` and restart the bridge. A changed signing session requires a new recommendation before requesting its explanation.
+Vite exposes the bridge through the same-origin `/bridge` path.
+
+If your AWS session has expired, refresh the existing profile:
+
+```powershell
+aws login --profile clear-air-window --region ap-southeast-2
+```
+
+Restart the signing bridge after refreshing the session.
 
 ## Local inference
 
-For local inference, set `VITE_DATA_MODE=local` in `frontend/.env.local`, start the Python API from the project root and restart Vite. Bootstrap Delhi histories and wait for a new IST issue before testing live local ML on a fresh SQLite database.
+For local backend inference, use:
+
+```env
+VITE_DATA_MODE=local
+```
+
+in `.env.local`.
+
+From the repository root, bootstrap the required data:
 
 ```powershell
 .\.venv\Scripts\python.exe -m backend bootstrap --location-id 235 17 6929 8118
+```
+
+Start the API:
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-Set `VITE_DATA_MODE=recorded` in `frontend/.env.local` to preview the archived replay build on localhost.
+Restart Vite after changing environment variables.
 
-## Build and tests
+For archived demonstration data, use:
+
+```env
+VITE_DATA_MODE=recorded
+```
+
+This mode does not make live recommendation requests.
+
+## Build and testing
+
+Generate updated frontend API types when the backend OpenAPI contract changes:
+
+```bash
+npm run generate:types
+```
+
+Verify the TypeScript and production build:
+
+```bash
+npm run build
+```
+
+Run unit tests:
+
+```bash
+npm test
+```
+
+Run browser tests:
+
+```bash
+npm run test:e2e
+```
+
+For Chrome-based browser testing on Windows:
 
 ```powershell
-npm run generate:types
-npm run build
-npm test
 $env:CAW_BROWSER_CHANNEL = 'chrome'
 npm run test:e2e
 ```
 
-Set `CAW_LIVE_TEST=1` with the signing bridge running to include the genuine signed browser flow. Use installed Chrome or run `npx playwright install chromium` and unset `CAW_BROWSER_CHANNEL`.
+For genuine signed AWS browser tests, start the signing bridge and set:
 
-Regenerate the OpenAPI and sanitized assets from the project root with `python -m frontend.server.export_assets`. Follow with `npm run generate:types` in this folder. Serving the dashboard does not require running these generation scripts.
+```powershell
+$env:CAW_LIVE_TEST = '1'
+```
 
-## Demonstration
+Playwright Chromium can also be installed using:
 
-1. Open **Delhi cricket**. Review the recommended venue, estimated PM2.5 and bounds. Pick an alternative in the comparison table and inspect the score breakdown.
-2. Open **Monitoring** to review donor contributions, observation times and effective station count.
-3. Use **Generate AI insights** on the recommendation page. The numerical decision is already visible.
-4. Open **Dhanbad** or **Bengaluru** and inspect the Open-Meteo grid and PM2.5 score. Open **Delhi + Dhanbad** to show separate ranking groups.
-5. Use **Model insights** for the retrospective decision trade-offs.
+```bash
+npx playwright install chromium
+```
 
-[Backend contract](docs/BACKEND-CONTRACT.md) · [Product specification](docs/PRODUCT-SPEC.md) · [Hosting plan](docs/HOSTING.md)
+## Backend and API integration
+
+The frontend uses the existing API contract.
+
+Important endpoints include:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/recommendations` | Compare activity windows |
+| POST | `/api/v1/recommendations/explain` | Generate an explanation |
+| POST | `/api/v1/locations/forecast` | Forecast at a location |
+| POST | `/api/v1/locations/forecast/batch` | Forecast multiple locations |
+| GET | `/api/v1/stations/{station_id}` | Retrieve station information |
+| GET | `/api/v1/analytics/summary` | Retrieve summary statistics |
+
+Refer to:
+
+- `docs/BACKEND-CONTRACT.md`
+- `docs/PRODUCT-SPEC.md`
+- `docs/HOSTING.md`
+- `docs/phase6-openapi.json`
+
+## AWS Amplify deployment
+
+The application is hosted as part of the ClearSlot monorepo.
+
+Important configuration:
+
+| Setting | Value |
+|---|---|
+| Repository | Nishchal-29/ClearSlot |
+| Branch | main |
+| App root | frontend |
+| Runtime | Node.js 22 |
+| Build command | npm run build |
+| Install command | npm ci |
+| Output directory | dist |
+
+Keep the existing monorepo configuration in `amplify.yml`.
+
+Configure `VITE_PUBLIC_API_URL` in Amplify's environment settings and ensure API Gateway CORS allows the deployed frontend origin.
+
+## Data transparency and limitations
+
+The interface distinguishes direct station observations from forecasts and spatial estimates.
+
+A regional forecast must not be presented as a direct measurement at an individual sports ground.
+
+Prediction ranges are estimates, not guarantees. If available evidence is insufficient, the application must communicate that limitation rather than produce an unsupported recommendation.
+
+The public OpenStreetMap tile and community place-search services have usage policies and are intended for low-volume demonstration use. Production usage requires an appropriate service provider or supported infrastructure.
