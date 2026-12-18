@@ -1,0 +1,76 @@
+{
+  "checked_at": "2026-12-17T08:26:14.617233+00:00",
+  "release": {
+    "image": "120507589655.dkr.ecr.ap-southeast-2.amazonaws.com/clear-air-window-dev@sha256:935937815218d7a13d154df0e8dc74a6216a44df048afc6349b228d589dac305",
+    "change_set": "phase51-release-20261217-082359",
+    "requested_at": "2026-12-17T08:24:32.930574+00:00",
+    "request_id": "2c437564-7469-4dfb-8a88-207f29cfd42a"
+  },
+  "status": "UPDATE_COMPLETE",
+  "schedules_verified": true,
+  "worker_images_verified": true,
+  "memory_mib": 1536,
+  "timeout_seconds": 28,
+  "authentication": "AWS_IAM",
+  "signed_ready_http": 200,
+  "unsigned_ready_http": 403,
+  "analytics_http": 200,
+  "reviewed_policy": [
+    {
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.nova-lite-v1:0",
+      "Effect": "Allow"
+    },
+    {
+      "Condition": {
+        "Null": {
+          "dynamodb:LeadingKeys": "false"
+        },
+        "ForAllValues:StringEquals": {
+          "dynamodb:LeadingKeys": [
+            "recommendation_snapshot",
+            "recommendation_explanation"
+          ]
+        }
+      },
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:120507589655:table/clear-air-window-dev-jobs",
+      "Effect": "Allow"
+    }
+  ],
+  "stack": "clear-air-window-dev",
+  "region": "ap-southeast-2",
+  "latest_scheduled_audits": {
+    "ingestion": {
+      "job_id": "scheduled-20261217T082000Z",
+      "job_type": "ingestion",
+      "execution_at": "2026-12-17T08:20:25.700462+00:00",
+      "stations": 5,
+      "successes": 5,
+      "partial": 0,
+      "failures": 0,
+      "provider": {
+        "requests": 9,
+        "failed_requests": 0,
+        "total_ms": 4744.639716999984
+      },
+      "scheduled_at": "2026-12-17T08:20:00+00:00"
+    },
+    "forecast": {
+      "job_id": "scheduled-20261217T073500Z",
+      "job_type": "forecast",
+      "execution_at": "2026-12-17T07:35:52.723311+00:00",
+      "forecast_issue_at": "2026-12-17T07:30:00+00:00",
+      "stations": 3,
+      "successes": 3,
+      "abstentions": 0,
+      "scheduled_at": "2026-12-17T07:35:00+00:00"
+    }
+  },
+  "matched_cloudwatch_records": 14,
+  "signed_demo_checks": 7,
+  "verified_at": "2026-12-17T08:27:42.643363+00:00"
+}

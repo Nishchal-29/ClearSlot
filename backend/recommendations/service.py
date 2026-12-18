@@ -7,13 +7,15 @@ from backend.schemas import IST, hour, utc
 from backend.spatial.schemas import LocationRequest
 
 from .explanations import describe_result
-from .ranking import LOCAL, MIXED, REGIONAL, compare_original, group_key, rank_group
+from .multi_criteria import load_decision_policy
+from .ranking import LOCAL, MIXED, REGIONAL, compare_original, decision_features, group_key, rank_group
 from .schemas import RecommendationResponse, RejectedWindow
 from .windows import candidate_grids, score_window, times
 
 
 async def recommend(payload, spatial):
     started = perf_counter()
+    decision = load_decision_policy()
     now = utc(spatial.services.clock())
     issue = hour(now)
     policy = spatial.settings
@@ -46,6 +48,7 @@ async def recommend(payload, spatial):
             key = group_key(window, forecast, by_time)
             if plan and plan.location_id == window.location_id and plan.start_time == window.start_time:
                 original, original_key = window, key
+            decision_features(window, decision)
             if metric == "upper_bound" and (window.forecast_source != LOCAL or window.upper_bound is None):
                 rejected.append(RejectedWindow(
                     **times(window.location_id, window.start_time, window.end_time), forecast_completeness=1,
@@ -54,11 +57,21 @@ async def recommend(payload, spatial):
                     explanation="Conservative ranking requires local ML estimates with bounds at every timestamp.",
                 ))
                 continue
+            if payload.ranking_strategy == "balanced" and window.forecast_source == LOCAL and window.balanced_cost is None:
+                rejected.append(RejectedWindow(**times(window.location_id, window.start_time, window.end_time),
+                    forecast_completeness=1, reason="ranking_metric_unavailable",
+                    details=window.missing_decision_criteria or ["invalid_balanced_inputs"],
+                    explanation="Balanced local ranking requires valid uncertainty bounds and monitoring evidence."))
+                continue
             groups[key].append(window)
 
     rankings = []
     for key, windows in groups.items():
-        ranked = rank_group(windows, metric, payload.ranking_strategy, series, payload.top_k)
+        strategy = payload.ranking_strategy
+        if strategy == "balanced":
+            strategy = "balanced" if key[0] == LOCAL else "lowest_predicted_pollution"
+        objective = "balanced_cost" if strategy == "balanced" else metric
+        ranked = rank_group(windows, objective, strategy, series, payload.top_k, decision, payload.ranking_strategy)
         ranked.original_plan_comparison = compare_original(plan, original, original_key, ranked.recommendation, key, series)
         rankings.append(ranked)
         warnings.update(ranked.ranking_warnings)
@@ -75,7 +88,8 @@ async def recommend(payload, spatial):
     elif not grids:
         status, unavailable = "no_feasible_window", "duration_exceeds_available_window"
     elif any(row.reason != "forecast_unavailable" for row in rejected):
-        status, unavailable = "comparison_limited", "conservative_bounds_unavailable"
+        status, unavailable = "comparison_limited", ("balanced_criteria_unavailable" if
+            payload.ranking_strategy == "balanced" else "conservative_bounds_unavailable")
     else:
         status, unavailable = "insufficient_forecast_data", "forecast_coverage_incomplete"
     comparison = (overall.original_plan_comparison if overall else
@@ -97,4 +111,13 @@ async def recommend(payload, spatial):
         eligible_window_count=sum(map(len, groups.values())), rejected_windows=rejected, warnings=sorted(warnings),
         unavailable_reason=unavailable, explanation=describe_result(payload, overall, comparison, unavailable),
         processing_ms=round((perf_counter() - started) * 1000, 2),
+        ranking_policy_version=decision.version, preferred_ranking_strategy=decision.preferred_strategy,
+        requested_ranking_strategy=payload.ranking_strategy,
+        effective_ranking_strategy=overall.ranking_strategy_used if overall else None,
+        comparison_limitations=sorted({item for group in rankings for item in group.ranking_warnings}
+                                      | ({"no_cross_source_winner"} if rankings and not overall else set())),
+        missing_decision_criteria=sorted({item for group in rankings for item in group.missing_decision_criteria}
+            | {item for row in rejected if row.reason == "ranking_metric_unavailable" for item in row.details}),
+        comparison_matrix=[row for group in rankings for row in group.comparison_matrix],
+        pareto_optimal_windows=[row for group in rankings for row in group.pareto_optimal_windows],
     )

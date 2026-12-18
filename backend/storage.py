@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 from typing import Protocol
 
-from .schemas import Forecast, Mode, Observation, Station, stamp
+from .schemas import Forecast, Mode, Observation, Station, now_utc, stamp
 
 
 def next_observation(obs: Observation, prior: Observation | None) -> Observation | None:
@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS job_runs (
     job_id TEXT PRIMARY KEY, job_type TEXT NOT NULL, execution_at TEXT NOT NULL, payload TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS job_runs_type ON job_runs(job_type, execution_at);
+CREATE TABLE IF NOT EXISTS recommendation_data (
+    category TEXT NOT NULL, record_key TEXT NOT NULL, expires_at INTEGER NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY(category, record_key)
+);
+CREATE INDEX IF NOT EXISTS recommendation_expiry ON recommendation_data(expires_at);
 """
 
 
@@ -83,6 +88,19 @@ class SQLite:
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+
+    def get_recommendation_data(self, category, key):
+        with self.connection() as db:
+            row = db.execute("SELECT expires_at,payload FROM recommendation_data WHERE category=? "
+                             "AND record_key=? AND expires_at>?", (category,key,int(now_utc().timestamp()))).fetchone()
+            return {"expires_at":row["expires_at"],"data":json.loads(row["payload"])} if row else None
+
+    def put_recommendation_data(self, category, key, data, expires_at):
+        with self.connection(write=True) as db:
+            db.execute("DELETE FROM recommendation_data WHERE expires_at<=?", (int(now_utc().timestamp()),))
+            cursor = db.execute("INSERT OR IGNORE INTO recommendation_data VALUES (?,?,?,?)",
+                                (category,key,expires_at,json.dumps(data,allow_nan=False)))
+            return cursor.rowcount == 1
 
     @contextmanager
     def connection(self, *, write=False):

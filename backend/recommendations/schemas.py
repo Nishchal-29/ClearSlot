@@ -7,11 +7,12 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 
 from backend.schemas import Latitude, Longitude, utc
 from backend.spatial.schemas import LocationForecast, Mode, Reliability, Score, TemporalRequest
+from .multi_criteria import CostBreakdown, Weights
 
 Activity = Literal["cricket", "football", "running", "walking", "cycling", "outdoor_exercise",
                    "outdoor_event", "other"]
-Strategy = Literal["lowest_predicted_pollution", "conservative"]
-Metric = Literal["mean_pm25", "upper_bound"]
+Strategy = Literal["lowest_predicted_pollution", "conservative", "balanced"]
+Metric = Literal["mean_pm25", "upper_bound", "balanced_cost"]
 WindowSource = Literal["local_ml_estimate", "regional_api_fallback", "mixed"]
 ComparisonStrength = Literal["overlapping_bounds", "nonoverlapping_bounds", "point_estimate_only",
                               "single_window", "equivalent_grid"]
@@ -100,6 +101,29 @@ class ActivityWindow(WindowTimes):
     equivalent_location_ids: list[str] = Field(default_factory=list)
     ranking_score: float | None = None
     explanation: str = ""
+    candidate_id: str = ""
+    minimum_pm25: float | None = None
+    peak_deviation_from_mean: float | None = None
+    uncertainty_width: float | None = None
+    upper_uncertainty_gap: float | None = None
+    lower_uncertainty_gap: float | None = None
+    mean_observation_age_hours: float | None = None
+    weighted_mean_observation_age_hours: float | None = None
+    nearest_station_distance_km: float | None = None
+    weighted_mean_station_distance_km: float | None = None
+    max_weighted_station_distance_km: float | None = None
+    unique_contributing_station_count: int | None = None
+    min_effective_station_count: float | None = None
+    mean_effective_station_count: float | None = None
+    mean_station_disagreement: float | None = None
+    max_station_disagreement: float | None = None
+    forecast_age_hours: float | None = None
+    decomposed_quality_deficit: Score | None = None
+    balanced_cost: float | None = None
+    score_breakdown: CostBreakdown | None = None
+    ranking_weights: Weights | None = None
+    is_pareto_optimal: bool | None = None
+    missing_decision_criteria: list[str] = Field(default_factory=list)
 
 
 class OriginalComparison(BaseModel):
@@ -122,6 +146,12 @@ class Ranking(BaseModel):
     alternatives: list[ActivityWindow]
     eligible_window_count: int
     original_plan_comparison: OriginalComparison | None = None
+    requested_ranking_strategy: Strategy | None = None
+    effective_ranking_strategy: Strategy | None = None
+    comparison_matrix: list[ActivityWindow] = Field(default_factory=list)
+    pareto_optimal_windows: list[ActivityWindow] = Field(default_factory=list)
+    tradeoff_choices: dict[str, str] = Field(default_factory=dict)
+    missing_decision_criteria: list[str] = Field(default_factory=list)
 
 
 class RecommendationResponse(BaseModel):
@@ -157,3 +187,13 @@ class RecommendationResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     explanation: str
     processing_ms: float = 0
+    recommendation_id: str | None = None
+    explanation_available: bool = False
+    ranking_policy_version: str | None = None
+    preferred_ranking_strategy: Strategy = "balanced"
+    requested_ranking_strategy: Strategy | None = None
+    effective_ranking_strategy: Strategy | None = None
+    comparison_limitations: list[str] = Field(default_factory=list)
+    missing_decision_criteria: list[str] = Field(default_factory=list)
+    comparison_matrix: list[ActivityWindow] = Field(default_factory=list)
+    pareto_optimal_windows: list[ActivityWindow] = Field(default_factory=list)
