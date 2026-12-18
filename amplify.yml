@@ -6,6 +6,7 @@ applications:
         preBuild:
           commands:
             - nvm use 22
+            - 'test -n "$VITE_PUBLIC_API_URL" || (echo "Set VITE_PUBLIC_API_URL in Amplify" >&2; exit 1)'
             - npm ci --cache .npm --prefer-offline
         build:
           commands:
