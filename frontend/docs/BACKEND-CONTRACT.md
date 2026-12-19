@@ -1,4 +1,4 @@
-# Clear Air Window API contract
+# ClearSlot API contract
 
 The deployed Phase 5.1 Pydantic models define the request and response shapes. The frontend uses the exported [OpenAPI contract](phase6-openapi.json) and generated `src/types/generated.ts`. Build-time validators check environmental responses without compiling schemas in the browser.
 

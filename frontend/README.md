@@ -1,4 +1,4 @@
-# Clear Air Window — simplified frontend
+# ClearSlot frontend
 
 This folder is a focused replacement for the existing `frontend/` directory in `Nishchal-29/ClearSlot`. It keeps the current public API shape and reduces the everyday experience to four destinations: Home, Plan activity, My grounds and About.
 
@@ -44,7 +44,7 @@ Without the API URL, location search uses Photon and nearby-place discovery uses
 
 OpenStreetMap tiles include attribution. Public Photon/Overpass/tile services are shared community infrastructure, not an unlimited commercial API or a production SLA. Use the existing Amazon Location proxy for live place search and choose a properly supported tile/places provider for commercial scale.
 
-Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality forecasts and monitoring information.
+ClearSlot helps people compare outdoor activity locations and time windows using available air-quality forecasts and monitoring information.
 
 Requirements: Node.js 22 and npm.
 

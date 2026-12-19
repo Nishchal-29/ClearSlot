@@ -1,6 +1,6 @@
-# Clear Air Window
+# ClearSlot
 
-Clear Air Window forecasts hourly station PM2.5 at leads of one through six hours. Each forecast includes Q10, Q50 and Q90 in µg/m³, the age of the latest PM2.5 observation and a geographical applicability status. The activity planner uses spatial forecasts to compare venue and time-window options.
+ClearSlot forecasts hourly station PM2.5 at leads of one through six hours. Each forecast includes Q10, Q50 and Q90 in µg/m³, the age of the latest PM2.5 observation and a geographical applicability status. The activity planner uses spatial forecasts to compare venue and time-window options. ClearSlot Guide explains recommendations and can recalculate them for a different start time or duration.
 
 ## Run the online service
 

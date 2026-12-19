@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { DecisionExplanation } from './components/DecisionExplanation';
 import { ConversationPlanner } from './components/ConversationPlanner';
+import { planningAssistantName } from './components/PlanningQuestions';
 import { apiMode, getRecommendations, hostedLive, requestJson } from './services/api';
 import { conversationAvailable } from './services/conversation';
 import type { ActivityRequest, Candidate, GroundDirectoryResponse, Ranking, RecommendationResponse } from './types/api';
@@ -292,7 +293,7 @@ function Header({ page, onNavigate, area }: { page: Page; onNavigate: (page:Page
   const [menu,setMenu]=useState(false);
   const items: {id:Page;label:string}[]=[{id:'home',label:'Home'},{id:'planner',label:'Plan activity'},{id:'results',label:'Recommendations'},{id:'monitoring',label:'Monitoring'},{id:'saved',label:'My grounds'},{id:'about',label:'About'}];
   return <header className="site-header">
-    <button className="brand" onClick={()=>onNavigate('home')} aria-label="Clear Air Window home"><span className="brand-mark"><Leaf size={20}/></span><span>Clear Air <b>Window</b></span></button>
+    <button className="brand" onClick={()=>onNavigate('home')} aria-label="ClearSlot home"><span className="brand-mark"><Leaf size={20}/></span><span>Clear<b>Slot</b></span></button>
     <button className="mobile-menu" aria-label="Toggle navigation" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?<X size={20}/>:<Menu size={20}/>}</button>
     <nav className={menu?'nav nav-open':'nav'}>
       {items.map(item=><button key={item.id} className={page===item.id?'nav-link active':'nav-link'} onClick={()=>{onNavigate(item.id);setMenu(false);}}>{item.label}</button>)}
@@ -565,15 +566,39 @@ function SavedPage({saved,onRemove,onUse}: {saved:SavedGround[];onRemove:(id:str
   </div>;
 }
 
+const awsServices = [
+  ['AWS Amplify Hosting', 'Builds and hosts the web app from GitHub.'],
+  ['Amazon API Gateway', 'Receives requests from the web app and routes them to the API.'],
+  ['AWS Lambda', 'Runs the API, collects monitoring data, and generates forecasts.'],
+  ['Amazon EventBridge Scheduler', 'Triggers scheduled monitoring data collection and forecast runs.'],
+  ['Amazon DynamoDB', 'Stores station records, observations, forecasts, and recommendation snapshots.'],
+  ['Amazon Bedrock', `Runs Amazon Nova Lite for conversational planning and ${planningAssistantName}.`],
+  ['Amazon Location Service', 'Finds nearby grounds and resolves place names.'],
+  ['Amazon Elastic Container Registry (ECR)', 'Stores the container images used by the Lambda functions.'],
+  ['Amazon CloudWatch', 'Tracks logs and alarms for the API and scheduled workers.'],
+  ['AWS Secrets Manager', 'Stores the OpenAQ credential used to collect monitoring data.'],
+  ['AWS Identity and Access Management (IAM)', 'Grants each AWS service the permissions it needs.'],
+  ['AWS CloudFormation', 'Manages the deployed backend infrastructure.'],
+];
+
 function AboutPage() {
   return <div className="content-page about-page">
     <div className="about-intro">
-      <div className="page-heading"><span className="eyebrow">ABOUT</span><h1>Plan with a clearer picture.</h1><p>Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality information.</p></div>
+      <div className="page-heading"><span className="eyebrow">ABOUT</span><h1>Plan with a clearer picture.</h1><p>ClearSlot helps people compare outdoor activity locations and time windows using available air-quality information.</p></div>
       <section className="about-block"><h2>Why it exists</h2><p>Air pollution can change throughout the day and vary across an area. Choosing when and where to practise should take those differences into account.</p></section>
       <section className="about-block"><h2>Where information comes from</h2><p>Comparisons use environmental monitoring observations, forecast information and geographic context from external data providers. We show when the forecast was issued and, where available, when contributing stations last reported.</p></section>
       <section className="about-block"><h2>How comparisons work</h2><p>We estimate future PM2.5 conditions for selected locations, consider the relevance and age of nearby monitoring information, and compare time windows that meet your availability.</p></section>
       <section className="about-block"><h2>Our commitment</h2><p>We show the available evidence and its limitations. When information is too limited, we do not present an unsupported winner.</p></section>
       <details className="technical-details"><summary>Our technical approach</summary><p>The service combines station observations, short-term forecasts, geographical estimation and a multi-criteria activity-window comparison. Results from local station-based estimates and regional forecast sources are kept separate when they are not directly comparable.</p><p>Hourly uncertainty ranges are only shown where the underlying source supports them. Regional fallback estimates do not inherit local station uncertainty.</p></details>
+      <section className="about-block" aria-labelledby="aws-services-heading">
+        <h2 id="aws-services-heading">AWS services</h2>
+        <dl className="about-services">
+          {awsServices.map(([name, purpose]) => <div key={name}>
+            <dt>{name}</dt>
+            <dd>{purpose}</dd>
+          </div>)}
+        </dl>
+      </section>
     </div>
     <Suspense fallback={<p className="data-empty" role="status">Loading model insights…</p>}>
       <InsightsPage mode={apiMode} embedded/>
@@ -660,6 +685,6 @@ export default function App() {
       {page==='about'&&<AboutPage/>}
       {loading&&<div className="loading-overlay" role="status"><div className="spinner"/><b>Comparing available time windows…</b><small>This may take a few moments.</small></div>}
     </main>
-    <footer className="site-footer"><span className="footer-brand"><Leaf size={15}/> Clear Air Window</span><span>Outdoor activity planning</span><span>Information is indicative, not medical advice.</span></footer>
+    <footer className="site-footer"><span className="footer-brand"><Leaf size={15}/> ClearSlot</span><span>Outdoor activity planning</span><span>Information is indicative, not medical advice.</span></footer>
   </div>;
 }

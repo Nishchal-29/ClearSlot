@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { getExplanation } from '../services/api';
 import type { RecommendationResponse, RecordedExplanation } from '../types/api';
 import { formatClock, label } from './Status';
-import { PlanningQuestions } from './PlanningQuestions';
+import { PlanningQuestions, planningAssistantName } from './PlanningQuestions';
 
 const fallbackDescriptions: Record<string, string> = {
   invalid_grounded_response: 'the model response did not pass the factual checks',
@@ -53,7 +53,7 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
     {error && <p role="alert" className="form-error">{error}</p>}
     {!insight && !result.explanation_available && <p>{result.explanation} The explanation snapshot is unavailable.</p>}
     {insight && Boolean(insight.planning_sections?.length) && <div className="planning-insights">
-      <h3>AI planning assistant</h3>
+      <h3>{planningAssistantName}</h3>
       {insight.planning_sections?.map(({ title, text }, index) => <section key={index}>
         <h4>{title}</h4>
         <p>{text}</p>

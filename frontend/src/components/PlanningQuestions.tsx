@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { askPlanningAssistant } from '../services/api';
 import type { PlanningTopic } from '../types/api';
 
+export const planningAssistantName = 'ClearSlot Guide';
+
 const suggestions = [
   'Why was this ground recommended?',
   'What if I start one hour later?',
@@ -45,7 +47,7 @@ export function PlanningQuestions({ id }: { id: string }) {
 
   return <details className="phase6-disclosure planning-questions">
     <summary>Have more questions?</summary>
-    <p>Ask about this comparison, or try a different start time or duration.</p>
+    <p>Ask {planningAssistantName} about this comparison, or try a different start time or duration.</p>
     <div className="planning-suggestions" aria-label="Suggested questions">
       {suggestions.map(text => <button className="button button-outline" type="button" key={text}
         disabled={busy} onClick={() => setQuestion(text)}>{text}</button>)}
@@ -53,7 +55,7 @@ export function PlanningQuestions({ id }: { id: string }) {
     <div className="planning-thread" role="log" aria-live="polite" aria-label="Planning conversation">
       {turns.map((turn, index) => <article key={index}>
         <p className="planning-question"><strong>You</strong> {turn.question}</p>
-        <div className="planning-reply"><strong>AI planning assistant</strong>
+        <div className="planning-reply"><strong>{planningAssistantName}</strong>
           {turn.answer.split('\n\n').map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
         </div>
       </article>)}

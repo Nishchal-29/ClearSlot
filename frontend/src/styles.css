@@ -313,6 +313,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .about-block { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .about-block h2 { margin: 0 0 7px; color: #2e4937; font: 700 15px 'Manrope'; }
 .about-block p, .technical-details p { margin: 0; color: #738177; font-size: 12px; line-height: 1.75; }
+.about-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0 1.5rem; margin: 0; }
+.about-services > div { border-bottom: 1px solid var(--line); padding: .75rem 0; }
+.about-services dt { color: #2e4937; font-size: 13px; font-weight: 700; }
+.about-services dd { margin: .25rem 0 0; color: #526457; font-size: 12px; line-height: 1.6; }
 .technical-details { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 14px 16px; }
 .technical-details summary { color: var(--green); font-size: 12px; font-weight: 800; cursor: pointer; }
 .technical-details p { margin-top: 11px; }

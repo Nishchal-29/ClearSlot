@@ -1,6 +1,6 @@
 # Phase 6 product behaviour
 
-Clear Air Window helps people compare future outdoor activity windows using predicted PM2.5, uncertainty and monitoring evidence. The dashboard presents a concentration-time proxy and an unavailable official-advisory state.
+ClearSlot helps people compare future outdoor activity windows using predicted PM2.5, uncertainty and monitoring evidence. The dashboard presents a concentration-time proxy and an unavailable official-advisory state.
 
 - **Home and presets.** Choose a planning area or open a Delhi, Dhanbad, Bengaluru or mixed-source example. Live presets calculate their IST timestamps when selected. Recorded examples display the original verified timestamps.
 - **Venue selection.** Request device permission on demand, submit a place search, inspect the Leaflet map, or add a named venue by pin or coordinates. Explicitly select one to five distinct venues.
