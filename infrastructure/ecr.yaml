@@ -15,7 +15,7 @@ Resources:
         ScanOnPush: true
       EmptyOnDelete: true
       LifecyclePolicy:
-        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Keep the last 5 release images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}'
+        LifecyclePolicyText: '{"rules":[{"rulePriority":1,"description":"Expire untagged images after seven days; retain tagged Lambda releases","selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":7},"action":{"type":"expire"}}]}'
       RepositoryPolicyText:
         Version: '2012-10-17'
         Statement:

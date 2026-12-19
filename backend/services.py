@@ -131,7 +131,7 @@ class Services:
         station = await self.register_location(location_id)
         return await self.ingest_station(station.station_id)
 
-    async def ingest_station(self, station_id: str, *, now=None) -> dict:
+    async def ingest_station(self, station_id: str, *, now=None, backfill=False) -> dict:
         started = perf_counter()
         counts = dict(inserted=0, duplicates=0, revisions=0)
         result = {"station_id": station_id, "status": "unknown_station", **counts}
@@ -141,11 +141,13 @@ class Services:
         if station.provider != "openaq":
             return result | {"status": "invalid_input", "error": "station_has_no_live_provider"}
         end = utc(now or self.clock())
+        log(LOGGER, "station_ingestion_attempt", station_id=station_id, backfill=backfill,
+            attempted_at=utc(self.clock()).isoformat())
         earliest = end - timedelta(hours=self.config.bootstrap_hours)
         errors, notes = {}, {}
 
         async def fetch(kind, sensor):
-            last = await asyncio.to_thread(self.repo.latest, station_id, kind, sensor)
+            last = None if backfill else await asyncio.to_thread(self.repo.latest, station_id, kind, sensor)
             start = max(earliest, last.observed_at - timedelta(hours=self.config.overlap_hours)) if last else earliest
             try:
                 async with asyncio.timeout(self.config.provider_deadline_seconds):

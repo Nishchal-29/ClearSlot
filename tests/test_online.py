@@ -154,6 +154,25 @@ class Integration(unittest.IsolatedAsyncioTestCase):
         self.service.provider.pace = no_wait
         self.addAsyncCleanup(self.service.close)
 
+    async def test_history_backfill_recovers_a_gap_without_changing_duplicate_arrival(self):
+        station = await self.service.register_location(235)
+        sensor = station.sensors["pm25"]
+        await self.service.ingest_station(STATION)
+        original = self.service.repo.latest(STATION, "pm25", sensor)
+        gap = ISSUE - timedelta(hours=12)
+        with self.service.repo.connection(write=True) as connection:
+            connection.execute("DELETE FROM observations WHERE station_id=? AND observed_at=?",
+                               (STATION, gap.isoformat(timespec="microseconds")))
+        self.assertEqual(self.service.repo.history(STATION, gap, gap), [])
+        self.clock.time += timedelta(minutes=10)
+        await self.service.ingest_station(STATION)
+        self.assertEqual(self.service.repo.history(STATION, gap, gap), [])
+        await self.service.ingest_station(STATION, backfill=True)
+        restored = self.service.repo.history(STATION, gap, gap)
+        self.assertTrue(restored)
+        self.assertTrue(all(row.observed_at == gap and row.available_at == self.clock.time for row in restored))
+        self.assertEqual(self.service.repo.latest(STATION, "pm25", sensor), original)
+
     async def test_discovery_bootstrap_cache_live_and_replay(self):
         found = await self.service.discover(28.65, 77.32, 15, 5)
         self.assertEqual(found[0].station_id, STATION)

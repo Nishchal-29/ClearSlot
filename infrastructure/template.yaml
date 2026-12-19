@@ -37,8 +37,8 @@ Parameters:
   IngestionCohort:
     Type: String
     Default: ''
-    Description: Optional ingestion-only station list with up to five comma-separated OpenAQ IDs
-    AllowedPattern: '^$|^openaq:[0-9]+(,openaq:[0-9]+){0,4}$'
+    Description: Optional ingestion-only station list with up to 12 comma-separated OpenAQ IDs
+    AllowedPattern: '^$|^openaq:[0-9]+(,openaq:[0-9]+){0,11}$'
   AllowedOrigin:
     Type: String
     Default: ''

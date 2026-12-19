@@ -1,9 +1,12 @@
 """Request-scoped station selection and location forecasts."""
 
 import asyncio
+from collections import Counter
 from datetime import timedelta
+import logging
 from time import perf_counter
 
+from backend.config import log
 from backend.provider import ProviderError, select_sensors
 from backend.schemas import IST, hour, utc
 from .acquisition import acquire_history
@@ -13,6 +16,7 @@ from .regional_fallback import RegionalUnavailable, TTLCache, align
 from .schemas import Contribution, LocationForecast, LocationPoint, Rejection
 
 DISCOVERY = TTLCache()
+LOGGER = logging.getLogger(__name__)
 
 
 async def balanced(tasks, budget):
@@ -110,11 +114,12 @@ class SpatialService:
             for key in eligible
         }
         discoveries = await balanced({key:self.discover(key, registry) for key in eligible}, cfg.discovery_seconds)
-        candidates, notices, rejections = {}, {}, {}
+        candidates, candidate_counts, notices, rejections = {}, {}, {}, {}
         for key in coordinates:
             reason = ("open_aq_discovery_timed_out" if key in eligible
                       else "unsupported_model_region" if key in domain else None)
             current, notice = discoveries.get(key, (registry_local.get(key,{}), reason))
+            candidate_counts[key] = len(current)
             notices[key] = [v for v in (notice,"station_registry_unavailable" if registry_failed else None) if v]
             candidates[key], rejections[key] = {}, []
             for distance, station_id, station in sorted(
@@ -125,7 +130,7 @@ class SpatialService:
                     reason = "station_inactive_or_missing_pm25"
                 elif self.services.model.applicable(station.latitude, station.longitude)[0] == "outside_coverage":
                     reason = "station_outside_model_coverage"
-                elif len(candidates[key])>=cfg.candidate_limit:
+                elif len(candidates[key])>=cfg.candidate_limit + cfg.max_contributing_stations:
                     reason = "candidate_limit"
                 if reason:
                     rejections[key].append(Rejection(station_id=station_id,reason=reason,distance_km=distance))
@@ -136,18 +141,57 @@ class SpatialService:
         async def get(station):
             async with slots:
                 return await self.station_forecast(station, issue)
-        forecasts = await balanced({key:get(station) for key,station in stations.items()}, cfg.forecast_seconds)
+        primary = {station.station_id for group in candidates.values()
+                   for station, _ in list(group.values())[:cfg.candidate_limit]}
+        has_reserves = len(stations) > len(primary)
+        forecast_started = perf_counter()
+        forecasts = await balanced({key:get(stations[key]) for key in stations if key in primary},
+                                   cfg.forecast_seconds * .65 if has_reserves else cfg.forecast_seconds)
+        reserve = set()
+        for group in candidates.values():
+            pool = list(group.values())
+            if len(pool) <= cfg.candidate_limit:
+                continue
+            sensors, positions = set(), set()
+            for station, _ in pool[:cfg.candidate_limit]:
+                view = forecasts.get(station.station_id)
+                if view is None or self.rejection(view.forecast, now, issue) or view.forecast.forecast_issue_at != issue:
+                    continue
+                sensor = station.sensors["pm25"]
+                position = round(station.latitude, 4), round(station.longitude, 4)
+                if sensor not in sensors and position not in positions:
+                    sensors.add(sensor)
+                    positions.add(position)
+            if len(sensors) < cfg.max_contributing_stations:
+                reserve.update(station.station_id for station, _ in pool[cfg.candidate_limit:]
+                               if station.station_id not in primary)
+        remaining = cfg.forecast_seconds - (perf_counter() - forecast_started)
+        if reserve and remaining > 0:
+            forecasts.update(await balanced({key:get(stations[key]) for key in stations if key in reserve}, remaining))
         refresh_candidates = {}
         prepared = {}
         for key in coordinates:
             rows = []
             seen_sensors = set()
             seen_locations = set()
-            values = sorted(candidates[key].items(),key=lambda item:(item[1][1],item[0][1]))
-            for (sensor, station_id),(station,distance) in values:
+            checked = []
+            for (sensor, station_id),(station,distance) in candidates[key].items():
+                if station_id not in primary and station_id not in reserve:
+                    rejections[key].append(Rejection(station_id=station_id, reason="candidate_limit", distance_km=distance))
+                    continue
                 view = forecasts.get(station_id)
                 forecast = view.forecast if view else None
                 reason = self.rejection(forecast, now, issue)
+                checked.append((reason, sensor, station, distance, forecast, view))
+            # Prefer the freshest usable identity for overlapping sensors or coordinates.
+            checked.sort(key=lambda row: (
+                row[0] is not None,
+                -(row[4].forecast_issue_at.timestamp()) if row[0] is None else 0,
+                -(row[4].data_quality.last_pm25_at.timestamp()) if row[0] is None else 0,
+                row[3], row[2].station_id,
+            ))
+            for reason, sensor, station, distance, forecast, view in checked:
+                station_id = station.station_id
                 position = round(station.latitude,4),round(station.longitude,4)
                 if not reason and (sensor in seen_sensors or position in seen_locations):
                     reason = "duplicate_sensor_or_location"
@@ -165,6 +209,27 @@ class SpatialService:
         acquisition = await balanced({key:self.refresh(key,now) for key in refresh_ids},cfg.bootstrap_seconds)
         for key in refresh_ids:
             acquisition.setdefault(key,"refresh_timed_out")
+        refreshed = [sid for sid, status in acquisition.items() if status == "history_stored"]
+        if refreshed:
+            recomputed = await balanced({sid: get(stations[sid]) for sid in refreshed}, cfg.forecast_seconds)
+            for key in coordinates:
+                used_sensors = {station.sensors["pm25"] for station, _, _, _ in prepared[key]}
+                used_positions = {(round(station.latitude, 4), round(station.longitude, 4))
+                                  for station, _, _, _ in prepared[key]}
+                for (sensor, station_id), (station, distance) in candidates[key].items():
+                    if station_id not in recomputed:
+                        continue
+                    view = recomputed[station_id]
+                    forecast = view.forecast if view else None
+                    if self.rejection(forecast, now, issue) is not None:
+                        continue
+                    position = round(station.latitude, 4), round(station.longitude, 4)
+                    if sensor in used_sensors or position in used_positions:
+                        continue
+                    used_sensors.add(sensor)
+                    used_positions.add(position)
+                    rejections[key] = [r for r in rejections[key] if r.station_id != station_id]
+                    prepared[key].append((station, distance, forecast, getattr(view, "cache_hit", False)))
         points_by_request = []
         missing = {}
         for r,times in zip(requests,targets):
@@ -190,11 +255,14 @@ class SpatialService:
             regional_only = r.forecast_mode=="regional_only"
             result.append(self.finish(r,issue,now,points,regional.get(key),
                 [] if regional_only else rejections[key], [] if regional_only else notices[key],
-                0 if regional_only else len(candidates[key])+sum(
-                    row.reason in {"station_inactive_or_missing_pm25","station_outside_model_coverage","candidate_limit"}
-                    for row in rejections[key]),
+                0 if regional_only else candidate_counts[key],
                 0 if regional_only else len(prepared[key]), during if not regional_only else {},
                 (perf_counter()-started)*1000,regional_end))
+        log(LOGGER, "spatial_forecast_coverage", locations=len(result),
+            sources=dict(Counter(point.source for row in result for point in row.forecasts)),
+            fallback_reasons=dict(Counter(point.fallback_reason for row in result for point in row.forecasts
+                                          if point.fallback_reason)),
+            station_rejections=dict(Counter(item.reason for rows in rejections.values() for item in rows)))
         return result
 
     def rejection(self, forecast, now, issue):

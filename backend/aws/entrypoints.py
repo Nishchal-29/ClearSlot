@@ -8,7 +8,7 @@ from typing import Annotated
 from uuid import uuid4
 
 from mangum import Mangum
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, ValidationError
 
 from backend.app import create_app
 from backend.config import REQUEST_ID, log
@@ -21,23 +21,26 @@ from .service_factory import REPOSITORY_ERRORS, aws_settings, create_aws_service
 
 
 LOGGER = logging.getLogger(__name__)
-COHORT_LIMIT = 5
+INGESTION_COHORT_LIMIT = 12
+FORECAST_COHORT_LIMIT = 10
 
 
 class JobEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    station_ids: list[StationId] | None = Field(default=None, max_length=COHORT_LIMIT)
     scheduled_at: AwareDatetime | None = None
     job_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_.-]{1,80}$")
 
 
 class IngestionEvent(JobEvent):
+    station_ids: list[StationId] | None = Field(default=None, max_length=INGESTION_COHORT_LIMIT)
     bootstrap_location_ids: list[Annotated[int, Field(strict=True, gt=0)]] = Field(
-        default_factory=list, max_length=COHORT_LIMIT,
+        default_factory=list, max_length=INGESTION_COHORT_LIMIT,
     )
+    backfill: StrictBool = False
 
 
 class ForecastEvent(JobEvent):
+    station_ids: list[StationId] | None = Field(default=None, max_length=FORECAST_COHORT_LIMIT)
     issue_at: AwareDatetime | None = None
 
 
@@ -48,6 +51,8 @@ async def execute_job(kind, event, request_id, lease_seconds):
         scheduled = utc(event.scheduled_at) if event.scheduled_at else None
         if scheduled and scheduled > now:
             return {"status": "invalid_input", "error": "future_scheduled_time"}
+        if kind == "ingestion" and event.backfill and (scheduled or not (event.station_ids or event.bootstrap_location_ids)):
+            return {"status": "invalid_input", "error": "backfill_requires_explicit_manual_cohort"}
         # Scheduler retries and duplicate deliveries have the same nominal timestamp.
         job_id = ("scheduled-" + utc(scheduled).strftime("%Y%m%dT%H%M%SZ")
                   if scheduled else event.job_id or request_id)
@@ -66,10 +71,11 @@ async def execute_job(kind, event, request_id, lease_seconds):
         try:
             bootstrap = event.bootstrap_location_ids if kind == "ingestion" else []
             supplied = event.station_ids if not bootstrap or event.station_ids is not None else []
-            ids = await resolve_station_ids(services, supplied)
+            limit = INGESTION_COHORT_LIMIT if kind == "ingestion" else FORECAST_COHORT_LIMIT
+            ids = await resolve_station_ids(services, supplied, limit=limit)
             registered, onboarding_errors = [], []
-            if len(set(ids) | {f"openaq:{key}" for key in bootstrap}) > COHORT_LIMIT:
-                return {"status": "invalid_input", "error": "station_cohort_limit", "limit": COHORT_LIMIT}
+            if len(set(ids) | {f"openaq:{key}" for key in bootstrap}) > limit:
+                return {"status": "invalid_input", "error": "station_cohort_limit", "limit": limit}
             for location_id in dict.fromkeys(bootstrap):
                 station_id = f"openaq:{location_id}"
                 try:
@@ -80,12 +86,17 @@ async def execute_job(kind, event, request_id, lease_seconds):
             if kind == "ingestion":
                 outcome = await run_ingestion_job(
                     services, list(dict.fromkeys([*ids, *registered])), job_id=job_id,
-                    scheduled_at=scheduled, onboarding_errors=onboarding_errors,
+                    scheduled_at=scheduled, onboarding_errors=onboarding_errors, backfill=event.backfill,
+                    cohort_limit=limit,
                 )
             else:
-                outcome = await run_forecast_job(services, ids, issue, job_id, scheduled_at=scheduled)
+                outcome = await run_forecast_job(services, ids, issue, job_id, scheduled_at=scheduled,
+                                                 cohort_limit=limit)
             succeeded = True
             return outcome
+        except Exception as error:
+            log(LOGGER, "job_failed", job_type=kind, job_id=job_id, error_type=type(error).__name__)
+            raise
         finally:
             await asyncio.to_thread(services.repo.finish_job, kind, job_id, owner, succeeded=succeeded)
     finally:
@@ -100,6 +111,7 @@ def run_handler(kind, schema, event, context):
         try:
             data = schema.model_validate(event)
         except ValidationError:
+            log(LOGGER, "invalid_job_event", job_type=kind)
             return {"status": "invalid_input", "error": "invalid_job_event"}
         remaining = getattr(context, "get_remaining_time_in_millis", None)
         lease_seconds = ceil(remaining() / 1_000) + 10 if callable(remaining) else 480

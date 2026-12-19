@@ -159,6 +159,19 @@ class SpatialTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(output.forecasts[-1].pm25)
         self.assertEqual(output.status,"partial")
 
+    async def test_reserve_replaces_stale_nearer_candidates_for_all_leads(self):
+        nearby = [station(number, number * .001) for number in range(1, 11)]
+        donor = station(11, .011)
+        sensors = {item.station_id: station_forecast(item, age=7) for item in nearby}
+        sensors[donor.station_id] = station_forecast(donor)
+        provider = SimpleNamespace(fetch=AsyncMock(side_effect=RegionalUnavailable))
+        runner = SpatialService(services([*nearby, donor], sensors), SpatialSettings(), provider)
+        result = (await runner.batch([LocationRequest(**(BASE | {"forecast_mode": "local_ml_only"}))]))[0]
+        self.assertEqual(result.source, "local_ml_estimate")
+        self.assertEqual([point.horizon_hours for point in result.forecasts], list(range(1, 7)))
+        self.assertEqual([item.station_id for item in result.contributing_stations], [donor.station_id])
+        provider.fetch.assert_not_awaited()
+
     async def test_regional_validation_retry_alignment_and_no_bounds(self):
         target = ISSUE+timedelta(hours=1)
         before = int(target.timestamp())//3600*3600

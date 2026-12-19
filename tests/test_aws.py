@@ -281,6 +281,21 @@ class AwsTests(unittest.TestCase):
             self.assertEqual(result["results"][1]["error"], "openaq_not_found")
             self.assertEqual(self.repo.latest(STATION, "pm25", 55).available_at, self.clock())
 
+    def test_worker_cohorts_exceed_the_public_batch_limit(self):
+        ids = [f"openaq:{number}" for number in range(800, 812)]
+
+        def build(**kwargs):
+            service = self.make_service(self.repo)
+            service.config = service.config.model_copy(update={"max_batch": 5})
+            return service
+
+        with patch.object(entrypoints, "create_aws_services", side_effect=build):
+            ingestion = entrypoints.ingestion_handler({"station_ids": ids})
+            forecast = entrypoints.forecast_handler({"station_ids": ids[:10]})
+            self.assertEqual(ingestion["stations"], 12)
+            self.assertEqual(forecast["stations"], 10)
+            self.assertEqual(entrypoints.forecast_handler({"station_ids": ids})["status"], "invalid_input")
+
     def test_mangum_lifespan_and_restricted_routes(self):
         ctx = SimpleNamespace(aws_request_id="test")
         entrypoints.api_adapter.cache_clear()
