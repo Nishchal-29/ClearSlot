@@ -9,8 +9,7 @@ import {
 import { DecisionExplanation } from './components/DecisionExplanation';
 import { ConversationPlanner } from './components/ConversationPlanner';
 import { apiMode, getRecommendations, hostedLive, requestJson } from './services/api';
-import { conversationAvailable, localConversation } from './services/conversation';
-import { completePlannerSignIn, hasPlannerCallback, plannerSignedIn, startPlannerSignIn } from './services/plannerAuth';
+import { conversationAvailable } from './services/conversation';
 import type { ActivityRequest, Candidate, GroundDirectoryResponse, Ranking, RecommendationResponse } from './types/api';
 
 const ForecastChart = lazy(() => import('./components/ForecastChart').then(module => ({ default: module.ForecastChart })));
@@ -594,17 +593,6 @@ export default function App() {
   const [conversationGrounds,setConversationGrounds]=useState<ActivityRequest['locations']>([]);
   const [groundSearch,setGroundSearch]=useState<{ city: string; names: string[] }>();
   const [resultFromConversation,setResultFromConversation]=useState(false);
-  const [returningToPlanner]=useState(hasPlannerCallback);
-  useEffect(()=>{
-    if(!returningToPlanner)return;
-    let mounted=true;
-    void completePlannerSignIn().then(()=>{
-      if(mounted){setConversationStarted(true);setPage('conversation');}
-    }).catch(cause=>{
-      if(mounted)setError(cause instanceof Error?cause.message:'Planner sign-in failed.');
-    });
-    return ()=>{mounted=false;};
-  },[returningToPlanner]);
   useEffect(()=>{try{localStorage.setItem(SAVED_KEY,JSON.stringify(saved));}catch{/* local persistence is optional */}},[saved]);
   const selectedGrounds=useMemo(()=>grounds.filter(row=>selectedIds.includes(row.ground_id)),[grounds,selectedIds]);
   const directory=useMemo<GroundDirectoryResponse|null>(()=>location?{
@@ -623,10 +611,7 @@ export default function App() {
   const savedArea=location?.label??'';
   function navigate(next:Page){setError('');setPage(next);window.scrollTo({top:0,behavior:'smooth'});}
   function startConversation(){
-    if(localConversation||plannerSignedIn()){
-      setConversationStarted(true);navigate('conversation');return;
-    }
-    void startPlannerSignIn().catch(()=>setError('Could not open planner sign-in. Try again or use manual planning.'));
+    setConversationStarted(true);navigate('conversation');
   }
   function manual(){setGroundSearch(undefined);navigate(location&&selectedGrounds.length?'planner':'location');}
   function saveGround(ground:Ground,area:string){setSaved(current=>current.some(row=>row.ground_id===ground.ground_id)?current:[...current,{...ground,saved_at:new Date().toISOString(),area_label:area}]);}

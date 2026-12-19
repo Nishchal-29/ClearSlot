@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioRecorder } from './AudioRecorder';
-import { parseMessage, transcribe } from '../services/conversation';
+import { BrowserSpeech } from './BrowserSpeech';
+import { localConversation, parseMessage, transcribe } from '../services/conversation';
 import type { Activity, Intent, IntentContext } from '../services/conversation';
 import type { ActivityRequest, Venue } from '../types/api';
 import { formatDateTime } from './Status';
@@ -101,12 +102,12 @@ export function ConversationPlanner({ venues, onChooseGrounds, onCityChanged, on
         </label>
         <button className="button primary" disabled={Boolean(work) || !text.trim()}>Send message</button>
       </form>
-      <AudioRecorder key={revision} disabled={Boolean(work)} onAudio={blob => void run('Transcribing audio…', async signal => {
+      {localConversation ? <AudioRecorder key={revision} disabled={Boolean(work)} onAudio={blob => void run('Transcribing audio…', async signal => {
         if (!blob.size || blob.size > 1_000_000) throw new Error('Upload a recording under 1 MB and 30 seconds.');
         const result = await transcribe(blob, signal);
         if (!result.transcript) throw new Error('No speech was detected. Try again or type your message.');
         if (!signal.aborted) setText(result.transcript.slice(0, 2000));
-      })}/>
+      })}/> : <BrowserSpeech key={revision} disabled={Boolean(work)} onTranscript={setText}/>}
       {work && <p role="status">{work}</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}
     </section>

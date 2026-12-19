@@ -325,6 +325,23 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
     async def activity_intent(request: Request, payload: IntentRequest):
         if cloud and not explanation_api.caller(request.scope, "aws"):
             raise HTTPException(403, "authenticated_planning_required")
+        if cloud:
+            from .aws.public_access import ROUTE_KEYS
+
+            event = request.scope.get("aws.event", {}).get("requestContext", {})
+            if event.get("routeKey") in ROUTE_KEYS:
+                from botocore.exceptions import BotoCoreError, ClientError
+                from .aws.guest_planning import claim
+
+                address = event.get("http", {}).get("sourceIp")
+                try:
+                    if not address:
+                        raise ValueError
+                    permitted = await asyncio.wait_for(asyncio.to_thread(claim, services(request).repo, address), 2)
+                except (BotoCoreError, ClientError, TimeoutError, ValueError):
+                    raise HTTPException(503, "planning_quota_unavailable") from None
+                if not permitted:
+                    raise HTTPException(429, "planning_rate_limited")
         config = settings or load_settings()
         spatial = load_spatial(config.spatial_config_path)
         try:
@@ -342,11 +359,7 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
         if request.headers.get("content-type", "").split(";", 1)[0].lower() != "application/octet-stream":
             raise HTTPException(415, "audio_content_type_required")
         if cloud:
-            if not explanation_api.caller(request.scope, "aws"):
-                raise HTTPException(403, "authenticated_planning_required")
-            from .cloud_voice import transcribe
-
-            return await asyncio.to_thread(transcribe, audio)
+            raise HTTPException(410, "use_browser_speech")
         try:
             from Audio.transcribe import AudioError, transcribe_audio
             try:

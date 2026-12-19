@@ -462,18 +462,20 @@ Resources:
                 Action: [lambda:InvokeFunction]
                 Resource:
                   - !GetAtt IngestionFunction.Arn
-              - !If
-                - HasVoiceImage
-                - Effect: Allow
-                  Action: lambda:InvokeFunction
-                  Resource: !GetAtt VoiceFunction.Arn
-                - !Ref AWS::NoValue
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:PutItem]
                 Resource: !GetAtt JobRuns.Arn
                 Condition:
                   'ForAllValues:StringEquals':
                     dynamodb:LeadingKeys: [recommendation_snapshot, recommendation_explanation]
+                  'Null':
+                    dynamodb:LeadingKeys: 'false'
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt JobRuns.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    dynamodb:LeadingKeys: [guest_intent_quota]
                   'Null':
                     dynamodb:LeadingKeys: 'false'
               - !If
@@ -515,7 +517,6 @@ Resources:
           BEDROCK_ENABLED: !If [HasBedrockModel, 'true', 'false']
           BEDROCK_MODEL_ID: !If [HasBedrockModel, !Ref BedrockModelId, !Ref AWS::NoValue]
           BEDROCK_REGION: !Ref AWS::Region
-          CLEARSLOT_TRANSCRIPTION_FUNCTION: !If [HasVoiceImage, !Ref VoiceFunction, !Ref AWS::NoValue]
       Events:
         RestrictedHttp:
           Type: HttpApi

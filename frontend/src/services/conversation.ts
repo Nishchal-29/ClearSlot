@@ -1,5 +1,5 @@
 import type { ActivityRequest } from '../types/api';
-import { hostedPlanner, signedPlanningRequest } from './plannerAuth';
+import { hostedLive, requestJson } from './api';
 
 export type Activity = ActivityRequest['activity_type'];
 export interface IntentContext {
@@ -26,13 +26,13 @@ export interface Intent {
 }
 
 export const localConversation = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-export const conversationAvailable = localConversation || hostedPlanner;
+export const conversationAvailable = localConversation || hostedLive;
 
 async function send(path: 'intent/parse' | 'voice/transcribe', body: string | Blob, contentType: string, signal: AbortSignal) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(45_000)]);
-  const reply = localConversation ? await fetch(`/planner-api/api/v1/${path}`, {
+  const reply = await fetch(`/planner-api/api/v1/${path}`, {
     method: 'POST', body, headers: { 'Content-Type': contentType }, signal: deadline,
-  }) : await signedPlanningRequest(path, body, contentType, deadline);
+  });
   if (!reply.ok) {
     const data = await reply.json().catch(() => null);
     const code = data?.error?.code;
@@ -44,9 +44,10 @@ async function send(path: 'intent/parse' | 'voice/transcribe', body: string | Bl
   return reply.json();
 }
 
-export function parseMessage(body: { text?: string; previous_context?: IntentContext; edited_context?: IntentContext },
+export async function parseMessage(body: { text?: string; previous_context?: IntentContext; edited_context?: IntentContext },
                              signal: AbortSignal): Promise<Intent> {
-  return send('intent/parse', JSON.stringify(body), 'application/json', signal);
+  if (localConversation) return send('intent/parse', JSON.stringify(body), 'application/json', signal);
+  return await requestJson('/api/v1/intent/parse', body, signal) as Intent;
 }
 
 export function transcribe(blob: Blob, signal: AbortSignal): Promise<{ transcript: string }> {

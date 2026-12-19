@@ -17,7 +17,9 @@ from backend.schemas import Latitude, Longitude
 
 ROUTE_KEYS = {"GET /public/{proxy+}", "POST /public/{proxy+}"}
 READ = {"/ready", "/api/v1/analytics/summary", "/api/v1/analytics/spatial", "/api/v1/analytics/recommendations"}
-WRITE = {"/api/v1/locations/forecast", "/api/v1/locations/forecast/batch", "/api/v1/recommendations", "/api/v1/recommendations/explain"}
+GUEST_INTENT = "/api/v1/intent/parse"
+WRITE = {"/api/v1/locations/forecast", "/api/v1/locations/forecast/batch", "/api/v1/recommendations",
+         "/api/v1/recommendations/explain", GUEST_INTENT}
 PLACES = {"/places/search-text", "/places/search-nearby", "/places/reverse-geocode"}
 STATION = re.compile(r"/api/v1/stations/openaq:[0-9]{1,18}")
 SESSION = re.compile(r"[0-9a-f]{64}")
