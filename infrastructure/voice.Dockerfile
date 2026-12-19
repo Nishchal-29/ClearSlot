@@ -4,12 +4,14 @@ COPY requirements-voice.txt /tmp/requirements-voice.txt
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r /tmp/requirements-voice.txt
 
 COPY Audio/ ${LAMBDA_TASK_ROOT}/Audio/
-COPY whisper-small/ /opt/whisper-small/
-RUN printf '%s  %s\n' 3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671 \
-    /opt/whisper-small/model.bin | sha256sum --check -
+COPY whisper-base/ /opt/whisper-base/
+RUN printf '%s  %s\n' d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9 \
+    /opt/whisper-base/model.bin | sha256sum --check -
 
-ENV CLEARSLOT_WHISPER_MODEL=small \
-    CLEARSLOT_WHISPER_MODEL_DIR=/opt/whisper-small \
+ENV CLEARSLOT_WHISPER_MODEL=base \
+    CLEARSLOT_WHISPER_MODEL_DIR=/opt/whisper-base \
     CLEARSLOT_AUDIO_SECONDS=30 \
+    CLEARSLOT_WHISPER_THREADS=2 \
+    CLEARSLOT_WHISPER_BEAM_SIZE=1 \
     OMP_NUM_THREADS=2
 CMD ["Audio.worker.handler"]

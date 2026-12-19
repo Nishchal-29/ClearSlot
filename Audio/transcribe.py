@@ -1,6 +1,7 @@
 """Bounded, in-memory CPU INT8 transcription."""
 from functools import lru_cache
 from io import BytesIO
+import logging
 from os import environ
 from threading import Lock
 from time import perf_counter
@@ -9,6 +10,7 @@ MAX_UPLOAD = 1_000_000
 RATE = 16_000
 FORMATS = {"wav", "mp3", "webm", "mp4", "ogg"}
 SLOT = Lock()
+LOGGER = logging.getLogger(__name__)
 
 
 class AudioError(ValueError):
@@ -17,12 +19,17 @@ class AudioError(ValueError):
 
 class Transcriber:
     def __init__(self, model_size="small", model_directory=None):
+        started = perf_counter()
         from faster_whisper import WhisperModel
-        self.model = WhisperModel(model_directory or model_size, device="cpu", compute_type="int8", cpu_threads=4,
+
+        threads = min(4, max(1, int(environ.get("CLEARSLOT_WHISPER_THREADS", "4"))))
+        self.beam_size = min(5, max(1, int(environ.get("CLEARSLOT_WHISPER_BEAM_SIZE", "3"))))
+        self.model = WhisperModel(model_directory or model_size, device="cpu", compute_type="int8", cpu_threads=threads,
                                   local_files_only=True)
+        LOGGER.info("Whisper model %s initialized in %.2f seconds", model_size, perf_counter() - started)
 
     def transcribe(self, audio):
-        segments, info = self.model.transcribe(audio, task="transcribe", beam_size=3, vad_filter=True)
+        segments, info = self.model.transcribe(audio, task="transcribe", beam_size=self.beam_size, vad_filter=True)
         transcript = " ".join(segment.text.strip() for segment in segments).strip()
         return transcript, info.language if transcript else None
 

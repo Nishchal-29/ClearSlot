@@ -35,11 +35,13 @@ def peak_memory_mib():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", type=Path, required=True)
+    parser.add_argument("--model-size", default="small")
     parser.add_argument("audio", type=Path, nargs="+")
     options = parser.parse_args()
     environ["CLEARSLOT_WHISPER_MODEL_DIR"] = str(options.model_dir)
+    environ["CLEARSLOT_WHISPER_MODEL"] = options.model_size
     started = perf_counter()
-    model("small", str(options.model_dir))
+    model(options.model_size, str(options.model_dir))
     cold_seconds = perf_counter() - started
     rows = []
     for path in options.audio:
