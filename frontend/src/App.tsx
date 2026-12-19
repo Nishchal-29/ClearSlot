@@ -9,6 +9,7 @@ import {
 import { DecisionExplanation } from './components/DecisionExplanation';
 import { ConversationPlanner } from './components/ConversationPlanner';
 import { planningAssistantName } from './components/PlanningQuestions';
+import { AwsArchitecture } from './components/AwsArchitecture';
 import { apiMode, getRecommendations, hostedLive, requestJson } from './services/api';
 import { conversationAvailable } from './services/conversation';
 import type { ActivityRequest, Candidate, GroundDirectoryResponse, Ranking, RecommendationResponse } from './types/api';
@@ -587,9 +588,9 @@ function AboutPage() {
       <div className="page-heading"><span className="eyebrow">ABOUT</span><h1>Plan with a clearer picture.</h1><p>ClearSlot helps people compare outdoor activity locations and time windows using available air-quality information.</p></div>
       <section className="about-block"><h2>Why it exists</h2><p>Air pollution can change throughout the day and vary across an area. Choosing when and where to practise should take those differences into account.</p></section>
       <section className="about-block"><h2>Where information comes from</h2><p>Comparisons use environmental monitoring observations, forecast information and geographic context from external data providers. We show when the forecast was issued and, where available, when contributing stations last reported.</p></section>
-      <section className="about-block"><h2>How comparisons work</h2><p>We estimate future PM2.5 conditions for selected locations, consider the relevance and age of nearby monitoring information, and compare time windows that meet your availability.</p></section>
+      <section className="about-block"><h2>How comparisons work</h2><p>We estimate future PM2.5 for selected locations, consider the relevance and age of nearby monitoring data, and compare windows that fit your schedule. Local and regional forecasts are ranked separately. Hourly uncertainty ranges are available with local model forecasts.</p></section>
       <section className="about-block"><h2>Our commitment</h2><p>We show the available evidence and its limitations. When information is too limited, we do not present an unsupported winner.</p></section>
-      <details className="technical-details"><summary>Our technical approach</summary><p>The service combines station observations, short-term forecasts, geographical estimation and a multi-criteria activity-window comparison. Results from local station-based estimates and regional forecast sources are kept separate when they are not directly comparable.</p><p>Hourly uncertainty ranges are only shown where the underlying source supports them. Regional fallback estimates do not inherit local station uncertainty.</p></details>
+      <AwsArchitecture/>
       <section className="about-block" aria-labelledby="aws-services-heading">
         <h2 id="aws-services-heading">AWS services</h2>
         <dl className="about-services">
@@ -601,7 +602,7 @@ function AboutPage() {
       </section>
     </div>
     <Suspense fallback={<p className="data-empty" role="status">Loading model insights…</p>}>
-      <InsightsPage mode={apiMode} embedded/>
+      <InsightsPage/>
     </Suspense>
   </div>;
 }
