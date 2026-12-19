@@ -190,7 +190,7 @@ def group_trace(group, series):
     rows = group.comparison_matrix or [first, *group.alternatives]
     forecast = series.get(first.location_id)
     reasons = sorted({point.fallback_reason for point in forecast.forecasts
-                      if point.fallback_reason and first.start_time <= point.valid_at < first.end_time}) if forecast else []
+                      if point.fallback_reason and first.start_time <= point.valid_at <= first.end_time}) if forecast else []
     return {
         "source": group.forecast_source, "strategy": group.ranking_strategy_used,
         "preferred": trace_window(first),

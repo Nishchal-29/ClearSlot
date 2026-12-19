@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 from pydantic import ValidationError
 
-from backend.recommendations.planning_assistant import Action, optimize, planning_sections
+from backend.recommendations.planning_assistant import Action, Classification, optimize, planning_sections
 
 
 def saved_plan():
@@ -45,6 +45,12 @@ class PlanningInsightsTest(TestCase):
                       {"topic": "preferred", "answer": "invented"}, {"topic": "unrecognized"}]:
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 Action.model_validate(value)
+
+    def test_explicit_later_shift_overrides_reversed_model_direction(self):
+        output = Classification(topic="shift", hours=1, direction="earlier")
+        self.assertEqual(output.action("What if I start one hour later?").hours, 1)
+        self.assertEqual(output.action("Start one hour earlier.").hours, -1)
+        self.assertEqual(output.action("Earlier or later?").topic, "clarify")
 
 
 class RecalculationTest(IsolatedAsyncioTestCase):
