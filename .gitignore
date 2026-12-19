@@ -13,4 +13,4 @@ demo_assets/
 reports/figures/
 reports/tables/
 node_modules
-
+.vscode/
