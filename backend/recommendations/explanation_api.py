@@ -17,7 +17,7 @@ import yaml
 
 from backend.schemas import now_utc
 
-PROMPT_VERSION = "phase51-facts-v1"
+PROMPT_VERSION = "planning-facts-v2"
 SNAPSHOT = "recommendation_snapshot"
 CACHE = "recommendation_explanation"
 SYSTEM = """Explain a deterministic outdoor activity decision by choosing the presentation order of
@@ -80,6 +80,11 @@ class AlternativeInsight(BaseModel):
     comparison: str
 
 
+class PlanningSection(BaseModel):
+    title: str
+    text: str
+
+
 class Explanation(BaseModel):
     recommendation_id: str
     candidate_id: str | None
@@ -88,6 +93,7 @@ class Explanation(BaseModel):
     alternative_comparisons: list[AlternativeInsight]
     original_plan_insight: str | None
     limitations: list[str]
+    planning_sections: list[PlanningSection] = Field(default_factory=list)
     explanation_source: Literal["amazon_bedrock", "deterministic_template"]
     model_id: str | None
     prompt_version: str = PROMPT_VERSION
@@ -168,10 +174,32 @@ def caller(scope, environment):
 
 def trace_window(row):
     return row.model_dump(mode="json", include={
-        "candidate_id","start_time_ist","end_time_ist","forecast_issue_times","forecast_source",
+        "candidate_id","location_id","location_name","start_time_ist","end_time_ist","forecast_issue_times","forecast_source",
         "mean_pm25","peak_pm25","lower_bound","upper_bound","min_evidence_score","max_observation_age_hours",
         "weighted_mean_station_distance_km","min_effective_station_count","ranking_score","score_breakdown",
-        "is_pareto_optimal","reliability"}) | {"shared_grid_venue_count":len(row.equivalent_location_ids)}
+        "is_pareto_optimal","reliability","unique_contributing_station_count","mean_station_disagreement",
+        "nearest_station_distance_km"}) | {"shared_grid_venue_count":len(row.equivalent_location_ids)}
+
+
+def provider_window(row):
+    return {key: value for key, value in row.items() if key not in {"location_id", "location_name"}} if row else None
+
+
+def group_trace(group, series):
+    first = group.recommendation
+    rows = group.comparison_matrix or [first, *group.alternatives]
+    forecast = series.get(first.location_id)
+    reasons = sorted({point.fallback_reason for point in forecast.forecasts
+                      if point.fallback_reason and first.start_time <= point.valid_at < first.end_time}) if forecast else []
+    return {
+        "source": group.forecast_source, "strategy": group.ranking_strategy_used,
+        "preferred": trace_window(first),
+        "alternative": trace_window(group.alternatives[0]) if group.alternatives else None,
+        "count": len(rows), "min_mean": min(row.mean_pm25 for row in rows),
+        "max_mean": max(row.mean_pm25 for row in rows),
+        "min_peak": min(row.peak_pm25 for row in rows), "max_peak": max(row.peak_pm25 for row in rows),
+        "overlap": group.uncertainty_overlap, "fallback_reasons": reasons,
+    }
 
 
 def decision_trace(result, ident):
@@ -188,6 +216,7 @@ def decision_trace(result, ident):
             row["mean_difference"] = rows[key].mean_pm25-winner.mean_pm25
             row["upper_difference"] = (rows[key].upper_bound-winner.upper_bound
                 if rows[key].upper_bound is not None and winner.upper_bound is not None else None)
+    series = {row.location_id: row for row in result.forecast_series}
     return dict(recommendation_id=ident, candidate_id=winner.candidate_id if winner else None,
                 ranking_policy_version=result.ranking_policy_version, issue=result.forecast_issue_at.isoformat(),
                 activity=result.activity_type,duration_minutes=result.duration_minutes,
@@ -198,13 +227,17 @@ def decision_trace(result, ident):
                 scope=result.comparison_scope, uncertainty_overlap=result.uncertainty_overlap,
                 selected=trace_window(winner) if winner else None,
                 alternatives=alternatives,
+                groups=[group_trace(group, series) for group in result.rankings],
                 original_plan=comparison.model_dump(mode="json", exclude={"original_plan"}) if comparison else None)
 
 
-def store_recommendation(repo, owner, result, config):
+def store_recommendation(repo, owner, result, config, request=None):
     ident = token_urlsafe(32)
     expires = int((now_utc()+timedelta(minutes=config.snapshot_minutes)).timestamp())
-    if repo.put_recommendation_data(SNAPSHOT, ident, {"owner":owner,"trace":decision_trace(result,ident)},expires):
+    data = {"owner": owner, "trace": decision_trace(result, ident)}
+    if request is not None:
+        data["plan_request"] = request.model_dump(mode="json")
+    if repo.put_recommendation_data(SNAPSHOT, ident, data, expires):
         return ident
     return None
 
@@ -307,8 +340,11 @@ async def explain(repo, owner, request, config, provider=None):
     if config.enabled and not claimed:
         reason = "generation_in_progress"
     if claimed:
-        context = trace | dict(detail_level=request.detail_level, factor_keys=list(factors),
-                               alternative_keys=list(alternatives), limitation_keys=list(limits))
+        context = {key: value for key, value in trace.items() if key not in {"groups", "selected", "alternatives"}}
+        context.update(selected=provider_window(trace["selected"]),
+                       alternatives={key: provider_window(row) for key, row in trace["alternatives"].items()},
+                       detail_level=request.detail_level, factor_keys=list(factors),
+                       alternative_keys=list(alternatives), limitation_keys=list(limits))
         try:
             raw, input_tokens, output_tokens = await asyncio.wait_for(
                 asyncio.to_thread((provider or Bedrock()).generate,context,config), timeout=config.timeout_seconds)
@@ -322,11 +358,14 @@ async def explain(repo, owner, request, config, provider=None):
             reason = str(error)
         except (ValueError,ValidationError):
             reason = "invalid_grounded_response"
+    from .planning_assistant import planning_sections
+
     response = Explanation(recommendation_id=request.recommendation_id,candidate_id=trace["candidate_id"],
         summary=summary,main_decision_factors=[Factor(factor=k,explanation=factors[k]) for k in selection.main_decision_factors],
         alternative_comparisons=[AlternativeInsight(candidate_id=k,comparison=alternatives[k])
                                  for k in selection.alternative_comparisons], original_plan_insight=insight,
-        limitations=[limits[k] for k in selection.limitations], explanation_source="deterministic_template" if reason
+        planning_sections=planning_sections(trace), limitations=[limits[k] for k in selection.limitations],
+        explanation_source="deterministic_template" if reason
         else "amazon_bedrock", model_id=config.model_id if config.enabled else None,
         generation_status="fallback" if reason else "generated", input_tokens=input_tokens, output_tokens=output_tokens,
         latency_ms=round((perf_counter()-started)*1000,2), fallback_reason=reason)

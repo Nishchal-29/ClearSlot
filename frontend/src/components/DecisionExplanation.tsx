@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { getExplanation } from '../services/api';
 import type { RecommendationResponse, RecordedExplanation } from '../types/api';
 import { formatClock, label } from './Status';
+import { PlanningQuestions } from './PlanningQuestions';
 
 const fallbackDescriptions: Record<string, string> = {
   invalid_grounded_response: 'the model response did not pass the factual checks',
@@ -42,8 +43,7 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
   }
 
   return <section className="dashboard-section" aria-label="AI decision insights">
-    <div className="section-heading"><div><h2><Sparkles size={20}/> Decision insights</h2><p>Understand the trade-offs behind the numerical result.</p></div>
-      {insight && <span className="source-pill pill-neutral">{insight.explanation_source === 'amazon_bedrock' ? 'Amazon Bedrock' : 'Deterministic explanation'}</span>}
+    <div className="section-heading"><div><h2><Sparkles size={20}/> Decision insights</h2></div>
     </div>
     {!recording && result.explanation_available && id && <div className="inline-controls">
       <button type="button" className="button button-outline" disabled={busy} onClick={() => void generate()}>
@@ -52,7 +52,14 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
     </div>}
     {error && <p role="alert" className="form-error">{error}</p>}
     {!insight && !result.explanation_available && <p>{result.explanation} The explanation snapshot is unavailable.</p>}
-    {insight && <div className="insight-copy">
+    {insight && Boolean(insight.planning_sections?.length) && <div className="planning-insights">
+      <h3>AI planning assistant</h3>
+      {insight.planning_sections?.map(({ title, text }, index) => <section key={index}>
+        <h4>{title}</h4>
+        <p>{text}</p>
+      </section>)}
+    </div>}
+    {insight && !insight.planning_sections?.length && <div className="insight-copy">
       <p className="insight-summary">{insight.summary}</p>
       {insight.explanation_source === 'deterministic_template' && <p className="inline-note">Verified backend facts were used{insight.fallback_reason ? ` because ${fallbackDescriptions[insight.fallback_reason] ?? 'the model response was unavailable'}` : ''}.</p>}
       <ul>{insight.main_decision_factors.map(factor => <li key={factor.factor}><strong>{label(factor.factor)}. </strong>{factor.explanation}</li>)}</ul>
@@ -65,5 +72,6 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
       {insight.original_plan_insight && <p>{insight.original_plan_insight}</p>}
       {insight.limitations.length > 0 && <ul className="limitations-list">{insight.limitations.map(text => <li key={text}>{text}</li>)}</ul>}
     </div>}
+    {!recording && result.explanation_available && id && <PlanningQuestions key={id} id={id}/>}
   </section>;
 }

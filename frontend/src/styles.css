@@ -102,6 +102,20 @@
 .candidate-link { border: 0; background: transparent; color: #20553b; padding: 0; text-align: left; font: inherit; }
 .candidate-link:hover { text-decoration: underline; }
 .insight-copy li { margin: 6px 0; line-height: 1.55; }
+.planning-insights, .planning-questions { max-width: 75ch; }
+.planning-insights section { margin: 1rem 0; }
+.planning-insights h4, .planning-insights p { margin: 0 0 .35rem; }
+.planning-insights p, .planning-reply p { line-height: 1.55; }
+.planning-suggestions, .planning-input { display: flex; flex-wrap: wrap; gap: .5rem; }
+.planning-suggestions { margin: .75rem 0; }
+.planning-suggestions .button { min-height: 2rem; text-align: start; }
+.planning-thread article { margin: 1rem 0; }
+.planning-question, .planning-reply { border-radius: .5rem; padding: .75rem; overflow-wrap: anywhere; }
+.planning-question { background: #e9f1ea; }
+.planning-reply { border: 1px solid var(--line); }
+.planning-reply p { margin: .4rem 0 0; }
+.planning-form label { display: block; font-weight: 650; margin-bottom: .25rem; }
+.planning-input input { flex: 1 1 15rem; min-width: 0; }
 .insight-summary { font-weight: 730; color: #274633; }
 .weight-list li { margin: 12px 0; }
 .weight-list li div { display: flex; justify-content: space-between; gap: 8px; }

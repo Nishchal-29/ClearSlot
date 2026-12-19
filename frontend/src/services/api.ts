@@ -1,5 +1,6 @@
 import { validateRecommendationResponse, validateExplanation, validateLocationForecast, validateStationView, validateHealth } from '../types/validators.js';
-import type { ActivityRequest, Explanation, ExplanationRequest, ForecastSeries, RecommendationResponse, Station, Venue } from '../types/api';
+import { planningTopics } from '../types/api';
+import type { ActivityRequest, Explanation, ExplanationRequest, ForecastSeries, PlanningAnswer, PlanningTopic, RecommendationResponse, Station, Venue } from '../types/api';
 import type { components } from '../types/generated';
 
 const loopback = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
@@ -44,7 +45,7 @@ function message(status: number, code: string, path: string) {
     if (hostedLive) return 'The public forecast service is unavailable. Try again shortly.';
     return 'The AWS session or API access is unavailable. Refresh the clear-air-window CLI sign-in and restart the local bridge.';
   }
-  if (status === 404 && path.endsWith('/explain')) return 'This explanation snapshot expired or belongs to another session. Run the plan again.';
+  if (status === 404 && (path.endsWith('/explain') || path.endsWith('/ask'))) return 'This recommendation snapshot expired or belongs to another session. Run the plan again.';
   if (status === 404) return 'The configured service does not provide this data.';
   if (status === 422) return 'The API rejected the plan. Check the venues, future IST hours and duration.';
   if (status === 429) return 'The API is busy. Wait briefly before trying again.';
@@ -113,6 +114,14 @@ export async function getRecommendations(request: ActivityRequest, signal?: Abor
 }
 export async function getExplanation(request: ExplanationRequest, signal?: AbortSignal) {
   return validated<Explanation>(await requestJson('/api/v1/recommendations/explain', request, signal), validateExplanation);
+}
+export async function askPlanningAssistant(id: string, question: string, previousTopic?: PlanningTopic, signal?: AbortSignal) {
+  const data = await requestJson('/api/v1/recommendations/ask', {
+    recommendation_id: id, question, previous_topic: previousTopic,
+  }, signal) as Partial<PlanningAnswer>;
+  return validated<PlanningAnswer>(data, () => data.recommendation_id === id
+    && typeof data.answer === 'string' && data.answer.length > 0 && typeof data.recalculated === 'boolean'
+    && data.topic !== undefined && planningTopics.includes(data.topic));
 }
 export async function getVenueForecasts(locations: Venue[], signal?: AbortSignal): Promise<ForecastSeries[]> {
   if (locations.length === 1) {

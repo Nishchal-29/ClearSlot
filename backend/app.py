@@ -25,7 +25,7 @@ from .conversation import ExtractionFailure, IntentRequest, IntentResponse, pars
 from .jobs import forecast_many, ingest_many
 from .model import ModelService
 from .provider import OpenAQ, ProviderError
-from .recommendations import explanation_api
+from .recommendations import explanation_api, planning_assistant
 from .recommendations.schemas import RecommendationRequest, RecommendationResponse
 from .recommendations.service import recommend
 from .schemas import (
@@ -321,10 +321,7 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
             statuses=[row.status for row in result], contributors=[len(row.contributing_stations) for row in result])
         return result
 
-    @api.post("/api/v1/intent/parse", response_model=IntentResponse, tags=["conversation"])
-    async def activity_intent(request: Request, payload: IntentRequest):
-        if cloud and not explanation_api.caller(request.scope, "aws"):
-            raise HTTPException(403, "authenticated_planning_required")
+    async def limit_guest_planning(request: Request):
         if cloud:
             from .aws.public_access import ROUTE_KEYS
 
@@ -342,6 +339,12 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
                     raise HTTPException(503, "planning_quota_unavailable") from None
                 if not permitted:
                     raise HTTPException(429, "planning_rate_limited")
+
+    @api.post("/api/v1/intent/parse", response_model=IntentResponse, tags=["conversation"])
+    async def activity_intent(request: Request, payload: IntentRequest):
+        if cloud and not explanation_api.caller(request.scope, "aws"):
+            raise HTTPException(403, "authenticated_planning_required")
+        await limit_guest_planning(request)
         config = settings or load_settings()
         spatial = load_spatial(config.spatial_config_path)
         try:
@@ -381,7 +384,7 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
         if owner and hasattr(service.repo, "put_recommendation_data"):
             try:
                 result.recommendation_id = await asyncio.wait_for(asyncio.to_thread(
-                    explanation_api.store_recommendation,service.repo,owner,result,explanation_api.settings()),
+                    explanation_api.store_recommendation,service.repo,owner,result,explanation_api.settings(),payload),
                     timeout=2)
                 result.explanation_available = result.recommendation_id is not None
             except (TimeoutError,OSError,ValueError,sqlite3.Error,*repository_errors):
@@ -390,6 +393,26 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
         log(LOGGER, "activity_recommendation", status=result.status, venues=len(payload.locations),
             sources=[rank.forecast_source for rank in result.rankings], evaluated=result.evaluated_window_count,
             eligible=result.eligible_window_count, elapsed_ms=result.processing_ms)
+        return result
+
+    @api.post("/api/v1/recommendations/ask", response_model=planning_assistant.Answer,
+              tags=["recommendations"], summary="Ask about a validated recommendation or recalculate a changed plan")
+    async def ask_recommendation(request: Request, payload: planning_assistant.AskRequest):
+        service = services(request)
+        owner = explanation_api.caller(request.scope, service.config.environment)
+        snapshot = (await asyncio.to_thread(service.repo.get_recommendation_data,
+                    explanation_api.SNAPSHOT, payload.recommendation_id)
+                    if owner and hasattr(service.repo, "get_recommendation_data") else None)
+        if not snapshot or snapshot["data"]["owner"] != owner:
+            raise HTTPException(404, "recommendation_snapshot_not_found")
+        await limit_guest_planning(request)
+
+        async def recalculate(plan):
+            async with spatial_service(request) as spatial:
+                return await recommend(plan, spatial)
+
+        result = await planning_assistant.answer(snapshot["data"], payload, explanation_api.settings(), recalculate)
+        log(LOGGER, "recommendation_question", topic=result.topic, recalculated=result.recalculated)
         return result
 
     @api.post("/api/v1/recommendations/explain", response_model=explanation_api.Explanation,

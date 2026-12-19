@@ -8,9 +8,20 @@ export type ForecastSeries = components['schemas']['LocationForecast'];
 export type ForecastPoint = components['schemas']['LocationPoint'];
 export type Contribution = components['schemas']['Contribution'];
 export type Station = components['schemas']['StationView'];
-export type Explanation = components['schemas']['Explanation'];
+export type Explanation = components['schemas']['Explanation'] & {
+  planning_sections?: { title: string; text: string }[];
+};
 export type ExplanationRequest = components['schemas']['ExplainRequest'];
 export type RecordedExplanation = Omit<Explanation, 'recommendation_id'>;
+export const planningTopics = ['preferred', 'alternative', 'flexibility', 'evidence', 'regional',
+  'limitations', 'shift', 'duration', 'clarify'] as const;
+export type PlanningTopic = typeof planningTopics[number];
+export interface PlanningAnswer {
+  recommendation_id: string;
+  topic: PlanningTopic;
+  answer: string;
+  recalculated: boolean;
+}
 export type Strategy = NonNullable<ActivityRequest['ranking_strategy']>;
 export type ForecastMode = NonNullable<ActivityRequest['forecast_mode']>;
 export type Venue = components['schemas']['Venue'];
