@@ -46,10 +46,10 @@ export function PlanningQuestions({ id }: { id: string }) {
   return <details className="phase6-disclosure planning-questions">
     <summary>Have more questions?</summary>
     <p>Ask about this comparison, or try a different start time or duration.</p>
-    {!turns.length && <div className="planning-suggestions" aria-label="Suggested questions">
+    <div className="planning-suggestions" aria-label="Suggested questions">
       {suggestions.map(text => <button className="button button-outline" type="button" key={text}
         disabled={busy} onClick={() => setQuestion(text)}>{text}</button>)}
-    </div>}
+    </div>
     <div className="planning-thread" role="log" aria-live="polite" aria-label="Planning conversation">
       {turns.map((turn, index) => <article key={index}>
         <p className="planning-question"><strong>You</strong> {turn.question}</p>
