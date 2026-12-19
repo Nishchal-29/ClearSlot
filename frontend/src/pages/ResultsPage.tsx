@@ -90,8 +90,15 @@ function Pareto({ rows, onSelect }: { rows: Candidate[]; onSelect: (row: Candida
   </div>;
 }
 
-function GroupTable({ ranking, active, choose }: { ranking: Ranking; active?: Candidate; choose: (row: Candidate) => void }) {
-  const rows = ranking.comparison_matrix ?? [ranking.recommendation, ...ranking.alternatives];
+export function GroupTable({ ranking, active, choose }: { ranking: Ranking; active?: Candidate; choose: (row: Candidate) => void }) {
+  const rawRows = ranking.comparison_matrix && ranking.comparison_matrix.length > 0
+    ? ranking.comparison_matrix
+    : [ranking.recommendation, ...ranking.alternatives];
+  const rows = [...rawRows].sort((a, b) => {
+    if (a.candidate_id === ranking.recommendation.candidate_id) return -1;
+    if (b.candidate_id === ranking.recommendation.candidate_id) return 1;
+    return (a.ranking_score ?? a.mean_pm25) - (b.ranking_score ?? b.mean_pm25);
+  });
   const local = ranking.forecast_source === 'local_ml_estimate';
   const tradeoffs = Object.entries(ranking.tradeoff_choices ?? {});
   return <div className="ranking-group">

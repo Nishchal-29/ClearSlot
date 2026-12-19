@@ -1,13 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
-  ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, ChevronDown, Clock3,
-  Compass, Info, Leaf, LocateFixed, MapPin, Menu, Search, ShieldCheck, SlidersHorizontal,
+  ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, Check, ChevronDown, Clock3,
+  Compass, Info, Leaf, LocateFixed, MapPin, Menu, Search, ShieldCheck,
   Wind, X,
 } from 'lucide-react';
+import { DecisionExplanation } from './components/DecisionExplanation';
+import { apiMode, getRecommendations, hostedLive, requestJson } from './services/api';
+import type { ActivityRequest, Candidate, GroundDirectoryResponse, Ranking, RecommendationResponse } from './types/api';
 
-type Page = 'home' | 'location' | 'planner' | 'results' | 'saved' | 'about';
+const ForecastChart = lazy(() => import('./components/ForecastChart').then(module => ({ default: module.ForecastChart })));
+const GroupTable = lazy(() => import('./pages/ResultsPage').then(module => ({ default: module.GroupTable })));
+const PlacesPage = lazy(() => import('./pages/PlacesPage').then(module => ({ default: module.PlacesPage })));
+const InsightsPage = lazy(() => import('./pages/InsightsPage').then(module => ({ default: module.InsightsPage })));
+
+type Page = 'home' | 'location' | 'planner' | 'results' | 'monitoring' | 'saved' | 'about';
 type LocationSource = 'device' | 'search' | 'map_pin';
 type GroundSource = 'amazon_location' | 'openstreetmap' | 'custom_pin';
 type PlaceLocation = { latitude: number; longitude: number; label: string; source: LocationSource; accuracy_m?: number };
@@ -16,41 +24,16 @@ type Ground = {
   distance_km: number; source: GroundSource;
 };
 type SavedGround = Ground & { saved_at: string; area_label: string };
-type Contribution = { station_id: string; station_name: string; observed_at: string; distance_km: number; observation_age_hours: number; normalized_weight: number };
-type ForecastPoint = { valid_at: string; contributing_stations?: Contribution[] };
-type ForecastSeries = { location_id: string; forecasts: ForecastPoint[]; regional?: { provider?: string; resolution_km?: number; retrieved_at?: string } | null };
-type Candidate = {
-  location_id: string; location_name: string | null; start_time_ist: string; end_time_ist: string;
-  mean_pm25: number; peak_pm25: number; lower_bound: number | null; upper_bound: number | null;
-  reliability: 'high' | 'moderate' | 'low' | 'insufficient_evidence' | null;
-  max_observation_age_hours: number | null; nearest_station_distance_km: number | null;
-  unique_contributing_station_count: number | null; forecast_source: 'local_ml_estimate' | 'regional_api_fallback' | 'mixed';
-  explanation: string; candidate_id: string; ranking_score: number | null; balanced_cost: number | null;
-  score_breakdown?: { mean_pm25_component: number; peak_penalty: number; uncertainty_penalty: number; evidence_penalty: number } | null;
-};
-type Ranking = { forecast_source: Candidate['forecast_source']; recommendation: Candidate; alternatives: Candidate[]; comparison_matrix?: Candidate[] };
-type RecommendationResponse = {
-  status: 'success' | 'partial_success' | 'no_feasible_window' | 'insufficient_forecast_data' | 'comparison_limited';
-  comparison_scope: 'comparable_local_forecasts' | 'comparable_regional_forecasts' | 'separate_rankings' | 'unavailable';
-  recommendation: Candidate | null; alternatives: Candidate[]; rankings: Ranking[];
-  forecast_series: ForecastSeries[]; generated_at: string; requested_at: string; forecast_issue_at: string;
-  explanation: string; warnings: string[]; unavailable_reason: string | null;
-  eligible_window_count: number; evaluated_window_count: number;
-};
-type ActivityRequest = {
-  activity_type: string; duration_minutes: number; earliest_start: string; latest_end: string;
-  locations: { location_id: string; location_name: string; latitude: number; longitude: number }[];
-  forecast_mode: 'auto'; ranking_strategy: 'balanced'; top_k: number;
-};
 type PlaceResult = { Title?: string; Position?: [number, number]; Address?: { Label?: string; Locality?: string; District?: string } };
 
-const API_BASE = (import.meta.env.VITE_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+const PHOTON_BASE = (import.meta.env.VITE_PHOTON_URL || 'https://photon.komoot.io').replace(/\/$/, '');
+const OVERPASS_URL = import.meta.env.VITE_OVERPASS_URL || 'https://overpass.private.coffee/api/interpreter';
 const TILE_URL = import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = import.meta.env.VITE_MAP_ATTRIBUTION || '© OpenStreetMap contributors';
 const SELECTED_KEY = 'caw-simple-selected-v1';
 const SAVED_KEY = 'caw-simple-saved-v1';
-const SESSION_KEY = 'clearslot-public-session-v1';
-const MAX_GROUNDS = 5;
+const GROUND_CACHE_KEY = 'caw-simple-grounds-v1';
+const MAX_GROUNDS = 10;
 
 function safeRead<T>(key: string, fallback: T): T {
   try { const value = localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; }
@@ -61,77 +44,113 @@ function haversine(aLat: number, aLon: number, bLat: number, bLon: number) {
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(x));
 }
-function sessionToken() {
-  let token = sessionStorage.getItem(SESSION_KEY);
-  if (!token) {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-    sessionStorage.setItem(SESSION_KEY, token);
-  }
-  return token;
-}
-async function apiRequest<T>(path: string, payload?: unknown): Promise<T> {
-  if (!API_BASE) throw new Error('Live service is not configured. Add VITE_PUBLIC_API_URL to the frontend environment.');
-  const method = payload === undefined ? 'GET' : 'POST';
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (payload !== undefined) headers['Content-Type'] = 'application/json';
-  if (method === 'POST' && path.startsWith('/api/')) headers['X-ClearSlot-Session'] = sessionToken();
-  const response = await fetch(`${API_BASE}${path}`, {
-    method, headers, body: payload === undefined ? undefined : JSON.stringify(payload),
-    signal: AbortSignal.timeout(35_000), redirect: 'error',
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    const code = (data as { error?: { code?: string } } | null)?.error?.code;
-    throw new Error(response.status === 429 ? 'The service is busy. Please try again shortly.'
-      : response.status === 422 ? 'The activity details were not accepted. Check the date, time and selected grounds.'
-      : response.status === 403 || response.status === 401 ? 'The live service is temporarily unavailable. Please try again shortly.'
-      : `The service could not complete this request${code ? ` (${code})` : ''}.`);
-  }
-  if (data === null) throw new Error('The service returned an empty response.');
-  return data as T;
-}
+type OverpassElement = { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
+type PhotonFeature = { geometry: { coordinates: [number, number] }; properties: Record<string, string | number | undefined> };
+
 async function searchPlaces(query: string, centre: PlaceLocation | null): Promise<PlaceLocation[]> {
-  if (API_BASE) {
-    const rows = await apiRequest<{ ResultItems?: PlaceResult[] }>('/places/search-text', {
+  if (hostedLive) {
+    const rows = await requestJson('/places/search-text', {
       query, position: [centre?.longitude ?? 79.5, centre?.latitude ?? 22.7],
-    });
+    }, AbortSignal.timeout(12_000)) as { ResultItems?: PlaceResult[] };
     return (rows.ResultItems ?? []).flatMap(row => row.Position && row.Title ? [{
       latitude: row.Position[1], longitude: row.Position[0], label: row.Address?.Label ?? row.Title, source: 'search' as const,
     }] : []);
   }
-  const url = new URL('https://photon.komoot.io/api/');
+  const url = new URL(`${PHOTON_BASE}/api/`);
   url.search = new URLSearchParams({ q: query, limit: '5', lang: 'en' }).toString();
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error('Place search is unavailable. Try again or add the ground by pin.');
-  const data = await response.json() as { features?: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[] };
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+    throw new Error('Place search is unavailable. Try again or add the ground by pin.');
+  }
+  const data = await response.json() as { features?: PhotonFeature[] };
   return (data.features ?? []).map(row => {
     const p = row.properties; const label = [p.name,p.street,p.district,p.locality,p.city,p.state,p.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', ');
     return { latitude: row.geometry.coordinates[1], longitude: row.geometry.coordinates[0], label: label || 'Selected place', source: 'search' as const };
   }).filter(row => Number.isFinite(row.latitude) && Number.isFinite(row.longitude));
 }
 async function reversePlace(latitude: number, longitude: number): Promise<string> {
-  if (API_BASE) {
-    const rows = await apiRequest<{ ResultItems?: PlaceResult[] }>('/places/reverse-geocode', { position: [longitude, latitude] });
+  if (hostedLive) {
+    const rows = await requestJson('/places/reverse-geocode', { position: [longitude, latitude] }, AbortSignal.timeout(10_000)) as { ResultItems?: PlaceResult[] };
     const first = rows.ResultItems?.[0];
     return first?.Address?.Label ?? first?.Title ?? `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
   }
-  const url = new URL('https://photon.komoot.io/reverse/');
+  const url = new URL(`${PHOTON_BASE}/reverse/`);
   url.search = new URLSearchParams({ lat: String(latitude), lon: String(longitude), limit: '1' }).toString();
   const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
-  if (!response.ok) return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-  const data = await response.json() as { features?: { properties?: Record<string, string> }[] };
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+  const data = await response.json() as { features?: PhotonFeature[] };
   const p = data.features?.[0]?.properties;
   return p ? [p.name,p.street,p.locality,p.city,p.state,p.country].filter(Boolean).join(', ') : `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
 }
+async function overpassGrounds(location: PlaceLocation, radiusKm: number, bounds: { south: number; north: number; west: number; east: number }): Promise<Ground[]> {
+  const query = `[out:json][timeout:12];(nwr["leisure"~"^(pitch|stadium|sports_centre)$"](${bounds.south.toFixed(6)},${bounds.west.toFixed(6)},${bounds.north.toFixed(6)},${bounds.east.toFixed(6)}););out center 300;`;
+  const url = new URL(OVERPASS_URL);
+  url.searchParams.set('data', query);
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
+  if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('json')) {
+    throw new Error('Overpass returned a non-JSON response.');
+  }
+  const payload = await response.json() as { elements?: OverpassElement[]; remark?: string };
+  if (!payload.elements || payload.remark) throw new Error('Overpass could not complete this search.');
+  const seenCoordinates = new Set<string>();
+  return payload.elements.flatMap((row): Ground[] => {
+    const latitude = row.lat ?? row.center?.lat, longitude = row.lon ?? row.center?.lon;
+    if (latitude === undefined || longitude === undefined || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return [];
+    const coordinateKey = `${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
+    if (seenCoordinates.has(coordinateKey)) return [];
+    seenCoordinates.add(coordinateKey);
+    const distance = haversine(location.latitude, location.longitude, latitude, longitude);
+    if (distance > radiusKm) return [];
+    const tags = row.tags ?? {};
+    return [{
+      ground_id: `osm:${row.type}:${row.id}`,
+      ground_name: tags['name:en'] ?? tags.name ?? tags.sport ?? 'Sports ground',
+      area: tags['addr:suburb'] ?? tags['addr:city'] ?? 'Nearby area',
+      latitude, longitude, distance_km: distance, source: 'openstreetmap',
+    }];
+  });
+}
+async function photonFallbackGrounds(location: PlaceLocation, radiusKm: number, bounds: { south: number; north: number; west: number; east: number }): Promise<Ground[]> {
+  const bbox = `${bounds.west.toFixed(5)},${bounds.south.toFixed(5)},${bounds.east.toFixed(5)},${bounds.north.toFixed(5)}`;
+  const terms = ['stadium', 'ground', 'sports', 'park'];
+  const replies = await Promise.allSettled(terms.map(async term => {
+    const params = new URLSearchParams({ q: term, lat: String(location.latitude), lon: String(location.longitude), bbox, limit: '20', lang: 'en' });
+    for (const tag of ['leisure:stadium', 'leisure:pitch', 'leisure:sports_centre']) params.append('osm_tag', tag);
+    const response = await fetch(`${PHOTON_BASE}/api/?${params.toString()}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    if (!response.ok || !response.headers.get('content-type')?.toLowerCase().includes('json')) return [];
+    const data = await response.json() as { features?: PhotonFeature[] };
+    return data.features ?? [];
+  }));
+  const seen = new Set<string>();
+  const results: Ground[] = [];
+  for (const reply of replies) {
+    if (reply.status !== 'fulfilled') continue;
+    for (const feature of reply.value) {
+      const [longitude, latitude] = feature.geometry.coordinates;
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+      const coordinateKey = `${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
+      if (seen.has(coordinateKey)) continue;
+      const distance = haversine(location.latitude, location.longitude, latitude, longitude);
+      if (distance > radiusKm) continue;
+      seen.add(coordinateKey);
+      const p = feature.properties;
+      const name = String(p.name || p.street || p.osm_value || 'Sports ground');
+      const area = String(p.district || p.locality || p.city || p.state || 'Nearby area');
+      const osmType = typeof p.osm_type === 'string' ? p.osm_type.toLowerCase() : 'node';
+      const osmId = p.osm_id != null ? String(p.osm_id) : coordinateKey.replace(':', '_');
+      results.push({ ground_id: `osm:${osmType}:${osmId}`, ground_name: name, area, latitude, longitude, distance_km: distance, source: 'openstreetmap' });
+    }
+  }
+  return results;
+}
 async function nearbyGrounds(location: PlaceLocation, radiusKm: number): Promise<{ grounds: Ground[]; fetchedAt: string }> {
   let grounds: Ground[] = [];
-  if (API_BASE) {
-    const rows = await apiRequest<{ ResultItems?: PlaceResult[] }>('/places/search-nearby', {
+  if (hostedLive) {
+    const rows = await requestJson('/places/search-nearby', {
       position: [location.longitude, location.latitude], radius: Math.round(radiusKm * 1000),
-    });
+    }, AbortSignal.timeout(12_000)) as { ResultItems?: PlaceResult[] };
     const seen=new Set<string>();
-    grounds = (rows.ResultItems ?? []).flatMap((row, i) => {
+    grounds = (rows.ResultItems ?? []).flatMap(row => {
       if (!row.Position || !row.Title) return [];
       const latitude = row.Position[1], longitude = row.Position[0];
       const coordinateKey=`${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
@@ -140,31 +159,41 @@ async function nearbyGrounds(location: PlaceLocation, radiusKm: number): Promise
       return [{ ground_id: `amazon:${coordinateKey}`, ground_name: row.Title,
         area: row.Address?.District ?? row.Address?.Locality ?? '', latitude, longitude,
         distance_km: haversine(location.latitude, location.longitude, latitude, longitude), source: 'amazon_location' as const }];
-    }).filter(row => row.distance_km <= radiusKm).sort((a,b)=>a.distance_km-b.distance_km).slice(0,30);
-  } else {
-    const latDelta = radiusKm / 110.574;
-    const lonDelta = radiusKm / (111.32 * Math.max(0.00001, Math.cos(location.latitude * Math.PI / 180)));
-    const south = location.latitude-latDelta, north = location.latitude+latDelta, west=location.longitude-lonDelta, east=location.longitude+lonDelta;
-    const query = `[out:json][timeout:12];(nwr["leisure"~"^(pitch|stadium|sports_centre)$"](${south},${west},${north},${east}););out center 100;`;
-    const url = new URL('https://overpass.private.coffee/api/interpreter'); url.searchParams.set('data', query);
-    const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (!response.ok) throw new Error('Nearby sports-ground search is busy. Try a smaller radius or add a pin.');
-    const data = await response.json() as { elements?: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string,string> }[] };
-    const seenCoordinates=new Set<string>();
-    grounds = (data.elements ?? []).flatMap((row): Ground[] => {
-      const latitude=row.lat ?? row.center?.lat, longitude=row.lon ?? row.center?.lon;
-      if (latitude===undefined || longitude===undefined) return [];
-      const coordinateKey=`${latitude.toFixed(5)}:${longitude.toFixed(5)}`;
-      if(seenCoordinates.has(coordinateKey))return [];
-      seenCoordinates.add(coordinateKey);
-      const distance=haversine(location.latitude,location.longitude,latitude,longitude);
-      if (distance > radiusKm) return [];
-      const tags=row.tags ?? {};
-      return [{ground_id:`osm:${row.type}:${row.id}`,ground_name:tags['name:en'] ?? tags.name ?? tags.sport ?? 'Sports ground',
-        area:tags['addr:suburb'] ?? tags['addr:city'] ?? 'Nearby area',latitude,longitude,distance_km:distance,source:'openstreetmap'}];
-    }).sort((a,b)=>a.distance_km-b.distance_km).slice(0,30);
+    }).filter(row => row.distance_km <= radiusKm).sort((a,b)=>a.distance_km-b.distance_km);
+    return { grounds, fetchedAt: new Date().toISOString() };
   }
-  return { grounds, fetchedAt: new Date().toISOString() };
+  const cacheKey = `${location.latitude.toFixed(3)}:${location.longitude.toFixed(3)}:${radiusKm}`;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(GROUND_CACHE_KEY) ?? '{}') as Record<string, { grounds: Ground[]; fetchedAt: string }>;
+    const hit = cached[cacheKey];
+    if (hit && Date.now() - Date.parse(hit.fetchedAt) < 30 * 60_000) return hit;
+  } catch { /* session cache is optional */ }
+  const latDelta = radiusKm / 110.574;
+  const lonDelta = radiusKm / (111.32 * Math.max(0.00001, Math.cos(location.latitude * Math.PI / 180)));
+  const bounds = {
+    south: Math.max(-90, location.latitude - latDelta),
+    north: Math.min(90, location.latitude + latDelta),
+    west: location.longitude - lonDelta,
+    east: location.longitude + lonDelta,
+  };
+  try {
+    grounds = await overpassGrounds(location, radiusKm, bounds);
+  } catch {
+    grounds = await photonFallbackGrounds(location, radiusKm, bounds);
+  }
+  if (!grounds.length) {
+    try { grounds = await photonFallbackGrounds(location, radiusKm, bounds); } catch { /* keep empty list */ }
+  }
+  const result = {
+    grounds: grounds.sort((a, b) => a.distance_km - b.distance_km),
+    fetchedAt: new Date().toISOString(),
+  };
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(GROUND_CACHE_KEY) ?? '{}') as Record<string, { grounds: Ground[]; fetchedAt: string }>;
+    cached[cacheKey] = result;
+    sessionStorage.setItem(GROUND_CACHE_KEY, JSON.stringify(cached));
+  } catch { /* session cache is optional */ }
+  return result;
 }
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve,reject) => {
@@ -208,10 +237,10 @@ function evidenceLabel(reliability: Candidate['reliability']) {
   return 'Evidence not available';
 }
 function sourceRetrievedAt(result: RecommendationResponse, candidate: Candidate) {
-  return result.forecast_series.find(row => row.location_id === candidate.location_id)?.regional?.retrieved_at ?? null;
+  return (result.forecast_series ?? []).find(row => row.location_id === candidate.location_id)?.regional?.retrieved_at ?? null;
 }
 function lastObservation(result: RecommendationResponse, candidate: Candidate) {
-  const series = result.forecast_series.find(row => row.location_id === candidate.location_id);
+  const series = (result.forecast_series ?? []).find(row => row.location_id === candidate.location_id);
   const start = Date.parse(candidate.start_time_ist), end = Date.parse(candidate.end_time_ist);
   const times = (series?.forecasts ?? []).filter(point => {
     const value = Date.parse(point.valid_at); return value >= start && value <= end;
@@ -259,7 +288,7 @@ function MapPicker({ location, grounds, selected, pinMode, draft, onPin, onToggl
 
 function Header({ page, onNavigate, area }: { page: Page; onNavigate: (page:Page)=>void; area:string }) {
   const [menu,setMenu]=useState(false);
-  const items: {id:Page;label:string}[]=[{id:'home',label:'Home'},{id:'planner',label:'Plan activity'},{id:'saved',label:'My grounds'},{id:'about',label:'About'}];
+  const items: {id:Page;label:string}[]=[{id:'home',label:'Home'},{id:'planner',label:'Plan activity'},{id:'results',label:'Recommendations'},{id:'monitoring',label:'Monitoring'},{id:'saved',label:'My grounds'},{id:'about',label:'About'}];
   return <header className="site-header">
     <button className="brand" onClick={()=>onNavigate('home')} aria-label="Clear Air Window home"><span className="brand-mark"><Leaf size={20}/></span><span>Clear Air <b>Window</b></span></button>
     <button className="mobile-menu" aria-label="Toggle navigation" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>{menu?<X size={20}/>:<Menu size={20}/>}</button>
@@ -270,14 +299,14 @@ function Header({ page, onNavigate, area }: { page: Page; onNavigate: (page:Page
   </header>;
 }
 
-function HomePage({ area, hasGrounds, lastResultAt, onPlan, onChangeLocation }: { area:string; hasGrounds:boolean; lastResultAt:string|null; onPlan:()=>void; onChangeLocation:()=>void }) {
+function HomePage({ area, hasGrounds, lastResultAt, onPlan }: { area:string; hasGrounds:boolean; lastResultAt:string|null; onPlan:()=>void }) {
   return <div className="home-page">
     <section className="hero">
       <div className="hero-copy">
         <span className="eyebrow">OUTDOOR ACTIVITY PLANNING</span>
         <h1>Find a better time <em>to play.</em></h1>
         <p>Choose your ground, set your availability and compare the air-quality outlook before you plan.</p>
-        <div className="hero-actions"><button className="button primary" onClick={onPlan}>Plan an activity <ArrowRight size={17}/></button><button className="button secondary" onClick={onChangeLocation}>Choose location</button></div>
+        <div className="hero-actions"><button className="button primary" onClick={onPlan}>Plan an activity <ArrowRight size={17}/></button></div>
         <div className="hero-area"><MapPin size={15}/><span>{area || 'No location selected yet'}</span></div>
       </div>
       <div className="hero-art" aria-hidden="true"><div className="sun"/><div className="hill hill-back"/><div className="hill hill-front"/><div className="field-line field-one"/><div className="field-line field-two"/><div className="field-flag">CAW</div></div>
@@ -291,13 +320,13 @@ function HomePage({ area, hasGrounds, lastResultAt, onPlan, onChangeLocation }: 
       <div><span className="step-number">02</span><div><b>Set your time</b><small>Tell us how long you want to practise.</small></div></div>
       <div><span className="step-number">03</span><div><b>Compare options</b><small>Review the estimate and its supporting information.</small></div></div>
     </section>
-    {!API_BASE && <p className="setup-note"><Info size={15}/> Location preview is available. Connect the existing public API endpoint to request live comparisons.</p>}
+    {apiMode === 'recorded' && <p className="setup-note"><Info size={15}/> Location preview is available. Connect the existing public API endpoint or run the local backend to request live comparisons.</p>}
   </div>;
 }
 
 function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved, onSaveGround, onConfirm, onBack }: {
   initialLocation:PlaceLocation|null; initialGrounds:Ground[]; selectedInitial:string[]; saved:SavedGround[];
-  onSaveGround:(ground:Ground,area:string)=>void; onConfirm:(location:PlaceLocation,grounds:Ground[],ids:string[])=>void; onBack:()=>void;
+  onSaveGround:(ground:Ground,area:string)=>void; onConfirm:(location:PlaceLocation,grounds:Ground[],ids:string[],fetchedAt:string|null)=>void; onBack:()=>void;
 }) {
   const [location,setLocation]=useState<PlaceLocation|null>(initialLocation);
   const [query,setQuery]=useState(''); const [searchResults,setSearchResults]=useState<PlaceLocation[]>([]);
@@ -338,7 +367,7 @@ function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved,
     const area=location?.label??'Added by you';
     const ground:Ground={ground_id:`custom:${draft.latitude.toFixed(5)}:${draft.longitude.toFixed(5)}`,ground_name:pinName.trim(),area,
       latitude:draft.latitude,longitude:draft.longitude,distance_km:location?haversine(location.latitude,location.longitude,draft.latitude,draft.longitude):0,source:'custom_pin'};
-    setGrounds(current=>[...current.filter(x=>x.ground_id!==ground.ground_id),ground]);setSelected(current=>current.includes(ground.ground_id)?current:[...current,ground.ground_id].slice(0,MAX_GROUNDS));
+    setGrounds(current=>[...current.filter(x=>x.ground_id!==ground.ground_id),ground].sort((a,b)=>a.distance_km-b.distance_km));setSelected(current=>current.includes(ground.ground_id)?current:[...current,ground.ground_id].slice(0,MAX_GROUNDS));
     setDraft(null);setPinName('');setPinMode(false);
   }
   return <div className="content-page">
@@ -360,20 +389,20 @@ function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved,
         <p className="fetch-line">Ground list fetched: <b>{formatDateTime(fetchedAt)}</b>{fetchedAt?' · fetched from place search':' · not fetched yet'}</p>
       </section>
       <section className="ground-list">
-        <div className="section-heading"><div><h2>Select grounds to compare</h2><p>{selected.length} of {MAX_GROUNDS} selected</p></div></div>
+        <div className="section-heading"><div><h2>Select grounds to compare</h2><p>{selected.length} of {grounds.length} selected{grounds.length > MAX_GROUNDS ? ` (up to ${MAX_GROUNDS} per comparison)` : ''}</p></div></div>
         {grounds.map(ground=>{const active=selected.includes(ground.ground_id);const isSaved=savedIds.has(ground.ground_id);return <div className={active?'ground-row chosen':'ground-row'} key={ground.ground_id}>
           <button className="ground-select" onClick={()=>toggle(ground.ground_id)} aria-pressed={active}><span className={active?'check selected-check':'check'}>{active&&<Check size={14}/>}</span><span><b>{ground.ground_name}</b><small>{ground.area||'Nearby sports venue'} · {ground.distance_km.toFixed(1)} km away</small></span></button>
           <button className="save-ground" aria-label={isSaved?'Saved ground':'Save ground'} title={isSaved?'Already saved':'Save to My Grounds'} onClick={()=>onSaveGround(ground,location.label)}>{isSaved?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button>
         </div>;})}
         {!loading&&!grounds.length&&<p className="empty-state">No grounds yet. Search another area or add a ground by placing a pin.</p>}
-        <button className="button primary full-width" disabled={!selected.length||loading} onClick={()=>onConfirm(location,grounds,selected)}>Continue with {selected.length} {selected.length===1?'ground':'grounds'} <ArrowRight size={17}/></button>
+        <button className="button primary full-width" disabled={!selected.length||loading} onClick={()=>onConfirm(location,grounds,selected,fetchedAt)}>Continue with {selected.length} {selected.length===1?'ground':'grounds'} <ArrowRight size={17}/></button>
       </section>
     </>}
   </div>;
 }
 
 function PlannerPage({ grounds, onSubmit, onChangeGrounds, loading, initial }: {grounds:Ground[];onSubmit:(request:ActivityRequest)=>void;onChangeGrounds:()=>void;loading:boolean;initial?:ActivityRequest|null}) {
-  const dates=useMemo(nextWindow,[]);const [activity,setActivity]=useState(initial?.activity_type??'cricket');
+  const dates=useMemo(nextWindow,[]);const [activity,setActivity]=useState<ActivityRequest['activity_type']>(initial?.activity_type??'cricket');
   const [duration,setDuration]=useState(initial?.duration_minutes??120);const [start,setStart]=useState(initial?istInputDateTime(new Date(initial.earliest_start)):dates.start);
   const [end,setEnd]=useState(initial?istInputDateTime(new Date(initial.latest_end)):dates.end);const [error,setError]=useState('');
   function submit(event:FormEvent) {event.preventDefault();try {
@@ -384,14 +413,14 @@ function PlannerPage({ grounds, onSubmit, onChangeGrounds, loading, initial }: {
     if(latest-earliest<duration*60_000)throw new Error('Your practice duration must fit inside your available time.');
     onSubmit({activity_type:activity,duration_minutes:duration,earliest_start:asIST(start),latest_end:asIST(end),
       locations:grounds.map(row=>({location_id:row.ground_id,location_name:row.ground_name,latitude:row.latitude,longitude:row.longitude})),
-      forecast_mode:'auto',ranking_strategy:'balanced',top_k:3});
+      forecast_mode:'auto',ranking_strategy:'balanced',top_k:10});
   }catch(cause){setError(cause instanceof Error?cause.message:'Please check your activity details.');}}
   return <div className="content-page">
     <button className="back-link" onClick={onChangeGrounds}><ArrowLeft size={16}/> Change grounds</button>
     <div className="page-heading"><span className="eyebrow">STEP 2 OF 2</span><h1>When would you like to play?</h1><p>Set your availability. We will compare the selected grounds across this period.</p></div>
     <form className="planner-form" onSubmit={submit}>
       <section className="panel form-panel"><div className="section-heading"><div><h2>Your activity</h2><p>What are you planning?</p></div></div>
-        <div className="field-grid"><label className="field"><span>Activity</span><select value={activity} onChange={e=>setActivity(e.target.value)}><option value="cricket">Cricket practice</option><option value="football">Football</option><option value="running">Running</option><option value="walking">Walking</option><option value="cycling">Cycling</option><option value="outdoor_exercise">Outdoor exercise</option><option value="outdoor_event">Outdoor event</option><option value="other">Other</option></select></label>
+        <div className="field-grid"><label className="field"><span>Activity</span><select value={activity} onChange={e=>setActivity(e.target.value as ActivityRequest['activity_type'])}><option value="cricket">Cricket practice</option><option value="football">Football</option><option value="running">Running</option><option value="walking">Walking</option><option value="cycling">Cycling</option><option value="outdoor_exercise">Outdoor exercise</option><option value="outdoor_event">Outdoor event</option><option value="other">Other</option></select></label>
           <label className="field"><span>Duration</span><select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{[60,120,180,240,300].map(v=><option value={v} key={v}>{v/60} {v===60?'hour':'hours'}</option>)}</select></label>
         </div>
       </section>
@@ -408,7 +437,28 @@ function PlannerPage({ grounds, onSubmit, onChangeGrounds, loading, initial }: {
   </div>;
 }
 
-function CandidateCard({ candidate, recommended, recommendationLabel, result, expanded, onExpand }: {candidate:Candidate;recommended:boolean;recommendationLabel?:string;result:RecommendationResponse;expanded:boolean;onExpand:()=>void}) {
+function expandEquivalentRows(rows: Candidate[], names: Map<string, string>): Candidate[] {
+  const seen = new Set<string>();
+  const expanded: Candidate[] = [];
+  for (const row of rows) {
+    const ids = row.equivalent_location_ids?.length ? row.equivalent_location_ids : [row.location_id];
+    const orderedIds = [row.location_id, ...ids.filter(id => id !== row.location_id)];
+    for (const id of orderedIds) {
+      const key = `${id}:${row.start_time_ist}:${row.end_time_ist}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      expanded.push(id === row.location_id ? row : {
+        ...row,
+        location_id: id,
+        location_name: names.get(id) ?? id,
+        candidate_id: `${row.candidate_id}::${id}`,
+      });
+    }
+  }
+  return expanded;
+}
+
+function CandidateCard({ candidate, recommended, recommendationLabel, result, names, expanded, onExpand }: {candidate:Candidate;recommended:boolean;recommendationLabel?:string;result:RecommendationResponse;names?:Map<string,string>;expanded:boolean;onExpand:()=>void}) {
   const source=sourceLabel(candidate.forecast_source);const age=compactAge(candidate.max_observation_age_hours);
   const observed=lastObservation(result,candidate);
   const range=candidate.lower_bound!=null&&candidate.upper_bound!=null;
@@ -422,27 +472,79 @@ function CandidateCard({ candidate, recommended, recommendationLabel, result, ex
     <button className="details-toggle" onClick={onExpand} aria-expanded={expanded}><span>{expanded?'Hide data details':'Why this option?'} </span><ChevronDown size={16}/></button>
     {expanded&&<div className="candidate-details"><p><b>Forecast source:</b> {source}</p>
       {candidate.forecast_source==='local_ml_estimate'?<><p><b>Monitoring coverage:</b> {candidate.unique_contributing_station_count??'Not reported'} contributing stations.</p><p><b>Nearest station:</b> {candidate.nearest_station_distance_km==null?'Not reported':`${candidate.nearest_station_distance_km.toFixed(1)} km`}</p><p><b>Oldest relevant reading:</b> {age}</p>{observed&&<><p><b>Latest contributing station report:</b> {formatDateTime(observed)}</p><p className="note-small">This is the observation time reported by the station, not the time the service ingested it.</p></>}</>:<><p>This option uses a regional forecast. It does not represent a direct measurement at the ground, and local station-based uncertainty is not available for this source.</p>{sourceRetrievedAt(result,candidate)&&<p><b>Regional forecast retrieved:</b> {formatDateTime(sourceRetrievedAt(result,candidate))}</p>}</>}
+      {candidate.equivalent_location_ids && candidate.equivalent_location_ids.length > 1 && <p className="note-small">Same regional grid · {candidate.equivalent_location_ids.map(id => names?.get(id) ?? id).join(', ')}</p>}
       <p><b>Forecast issued:</b> {formatDateTime(result.forecast_issue_at)}</p><p><b>Comparison prepared:</b> {formatDateTime(result.generated_at)}</p>
       {range&&<p className="note-small">The displayed range is a summary of the available hourly bounds; it is not a health-safety interval.</p>}
     </div>}
   </article>;
 }
 
-function ResultsPage({result,request,onBack}: {result:RecommendationResponse;request:ActivityRequest;onBack:()=>void}) {
+function ResultsPage({result,request,onBack,onPlan,onMonitoring}: {result:RecommendationResponse|null;request:ActivityRequest|null;onBack:()=>void;onPlan:()=>void;onMonitoring:()=>void}) {
   const [expanded,setExpanded]=useState<string|null>(null);
+  const [picked,setPicked]=useState<Candidate|null>(null);
+  if (!result || !request) {
+    return <div className="content-page results-page">
+      <div className="page-heading"><span className="eyebrow">YOUR COMPARISON</span><h1>Recommendations</h1><p>Compare air-quality windows across your selected grounds and availability.</p></div>
+      <div className="empty-result"><Wind size={30}/><h2>No comparison yet</h2><p>Choose your grounds and set your activity time to view recommendations, hourly forecasts, and decision insights.</p>
+        <button className="button primary" onClick={onPlan}>Plan an activity <ArrowRight size={17}/></button>
+      </div>
+    </div>;
+  }
   const statusMessage:Record<RecommendationResponse['status'],string>={success:'Your comparison is ready.',partial_success:'Some time windows could not be compared. Review the available coverage.',no_feasible_window:'Your requested duration does not fit the available forecast window.',insufficient_forecast_data:'There is not enough forecast information to compare these options.',comparison_limited:'These options use different forecast sources and should be reviewed separately.'};
-  const showWinner=result.recommendation&&result.comparison_scope!=='separate_rankings';
+  const showWinner=Boolean(result.recommendation&&result.comparison_scope!=='separate_rankings');
   const primary=result.recommendation??null;
-  const groupCards=(ranking:Ranking)=>[ranking.recommendation,...ranking.alternatives];
+  const alternatives=result.alternatives??[];
+  const rankings=result.rankings??[];
+  const forecastSeries=result.forecast_series??[];
+  const names=new Map<string,string>();
+  for (const loc of request.locations) names.set(loc.location_id, loc.location_name || loc.location_id);
+  for (const s of forecastSeries) if (s.location_name) names.set(s.location_id, s.location_name);
+  const activeWindow=picked ?? primary;
+  const expandedRankings=rankings.map(ranking => {
+    const base = ranking.comparison_matrix && ranking.comparison_matrix.length > 0
+      ? ranking.comparison_matrix
+      : [ranking.recommendation, ...ranking.alternatives];
+    return { ...ranking, comparison_matrix: expandEquivalentRows(base, names) };
+  });
+  const comparableBase=(result.comparison_matrix && result.comparison_matrix.length > 0)
+    ? result.comparison_matrix
+    : primary ? [primary, ...alternatives] : alternatives;
+  const otherOptions=expandEquivalentRows(comparableBase, names)
+    .filter(row => row.candidate_id !== primary?.candidate_id)
+    .sort((a, b) => (a.ranking_score ?? a.mean_pm25) - (b.ranking_score ?? b.mean_pm25));
+  const groupCards=(ranking:Ranking)=>expandEquivalentRows(
+    ranking.comparison_matrix && ranking.comparison_matrix.length > 0
+      ? ranking.comparison_matrix
+      : [ranking.recommendation, ...ranking.alternatives],
+    names,
+  );
   return <div className="content-page results-page">
     <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> Edit your plan</button>
     <div className="page-heading"><span className="eyebrow">YOUR COMPARISON</span><h1>Available options</h1><p>{request.activity_type.replace(/_/g,' ')} · {request.duration_minutes/60} hour{request.duration_minutes===60?'':'s'}</p></div>
     <div className="result-status"><Info size={17}/><span>{statusMessage[result.status]}</span></div>
-    {showWinner&&primary&&<><CandidateCard candidate={primary} recommended result={result} expanded={expanded===primary.candidate_id} onExpand={()=>setExpanded(expanded===primary.candidate_id?null:primary.candidate_id)}/>
-      {(result.alternatives.length>0)&&<section className="other-options"><div className="section-heading"><div><h2>Other available options</h2><p>Compare alternatives within the same forecast source.</p></div></div>{result.alternatives.map(row=><CandidateCard key={row.candidate_id} candidate={row} recommended={false} result={result} expanded={expanded===row.candidate_id} onExpand={()=>setExpanded(expanded===row.candidate_id?null:row.candidate_id)}/>)}</section>}
+    {showWinner&&primary&&<><CandidateCard candidate={primary} recommended result={result} names={names} expanded={expanded===primary.candidate_id} onExpand={()=>setExpanded(expanded===primary.candidate_id?null:primary.candidate_id)}/>
+      {(otherOptions.length>0)&&<section className="other-options"><div className="section-heading"><div><h2>Other available options</h2><p>Compare alternatives within the same forecast source.</p></div></div>{otherOptions.map(row=><CandidateCard key={row.candidate_id} candidate={row} recommended={false} result={result} names={names} expanded={expanded===row.candidate_id} onExpand={()=>setExpanded(expanded===row.candidate_id?null:row.candidate_id)}/>)}</section>}
     </>}
-    {!showWinner&&result.rankings.length>0&&<section className="other-options"><div className="section-heading"><div><h2>Separate comparisons</h2><p>There is no single overall winner because these groups are not directly comparable.</p></div></div>{result.rankings.map((ranking,index)=><div className="ranking-group" key={`${ranking.forecast_source}-${index}`}><div className="ranking-title"><b>{sourceLabel(ranking.forecast_source)}</b></div>{groupCards(ranking).map((row,i)=><CandidateCard key={row.candidate_id} candidate={row} recommended={i===0} recommendationLabel="Top option in this group" result={result} expanded={expanded===row.candidate_id} onExpand={()=>setExpanded(expanded===row.candidate_id?null:row.candidate_id)}/>)}</div>)}</section>}
-    {!primary&&result.rankings.length===0&&<div className="empty-result"><Wind size={30}/><h2>No recommendation available</h2><p>{result.explanation||statusMessage[result.status]}</p><p>Check the selected date, try a different time range, or review the latest official air-quality advisory before arranging strenuous outdoor activity.</p></div>}
+    {!showWinner&&expandedRankings.length>0&&<section className="other-options"><div className="section-heading"><div><h2>Separate comparisons</h2><p>There is no single overall winner because these groups are not directly comparable.</p></div></div>{expandedRankings.map((ranking,index)=><div className="ranking-group" key={`${ranking.forecast_source}-${index}`}><div className="ranking-title"><b>{sourceLabel(ranking.forecast_source)}</b></div>{groupCards(ranking).map((row,i)=><CandidateCard key={row.candidate_id} candidate={row} recommended={i===0} recommendationLabel="Top option in this group" result={result} names={names} expanded={expanded===row.candidate_id} onExpand={()=>setExpanded(expanded===row.candidate_id?null:row.candidate_id)}/>)}</div>)}</section>}
+    {!primary&&rankings.length===0&&<div className="empty-result"><Wind size={30}/><h2>No recommendation available</h2><p>{result.explanation||statusMessage[result.status]}</p><p>Check the selected date, try a different time range, or review the latest official air-quality advisory before arranging strenuous outdoor activity.</p></div>}
+    {expandedRankings.length>0&&<section className="dashboard-section">
+      <h2>Compare alternatives</h2>
+      <p className="muted">Select an eligible window to inspect its forecast and score.</p>
+      <Suspense fallback={<p className="data-empty" role="status">Loading comparison table…</p>}>
+        {expandedRankings.map((ranking,index)=><GroupTable ranking={ranking}
+          active={showWinner ? (activeWindow ?? undefined) : (picked ?? ranking.recommendation)}
+          choose={setPicked} key={`${ranking.forecast_source}-${index}`}/>)}
+      </Suspense>
+    </section>}
+    <section className="dashboard-section">
+      <div className="section-heading"><div><h2>Hourly forecast</h2><p>Compare the returned series on the same time axis.</p></div>
+        <button type="button" className="text-link" onClick={onMonitoring}>Monitoring evidence <ArrowUpRight size={14}/></button>
+      </div>
+      <Suspense fallback={<p className="data-empty" role="status">Loading hourly forecast…</p>}>
+        <ForecastChart series={forecastSeries} active={activeWindow} request={request}/>
+      </Suspense>
+    </section>
+    <DecisionExplanation key={result.recommendation_id ?? result.generated_at} result={result}/>
     <div className="result-footnote"><ShieldCheck size={17}/><p>These are estimates for comparing available options, not a declaration that any ground is medically safe. Follow current official health and air-quality advisories.</p></div>
     <button className="button secondary full-width" onClick={onBack}>Change date, time or grounds</button>
   </div>;
@@ -455,12 +557,18 @@ function SavedPage({saved,onRemove,onUse}: {saved:SavedGround[];onRemove:(id:str
 }
 
 function AboutPage() {
-  return <div className="content-page about-page"><div className="page-heading"><span className="eyebrow">ABOUT</span><h1>Plan with a clearer picture.</h1><p>Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality information.</p></div>
-    <section className="about-block"><h2>Why it exists</h2><p>Air pollution can change throughout the day and vary across an area. Choosing when and where to practise should take those differences into account.</p></section>
-    <section className="about-block"><h2>Where information comes from</h2><p>Comparisons use environmental monitoring observations, forecast information and geographic context from external data providers. We show when the forecast was issued and, where available, when contributing stations last reported.</p></section>
-    <section className="about-block"><h2>How comparisons work</h2><p>We estimate future PM2.5 conditions for selected locations, consider the relevance and age of nearby monitoring information, and compare time windows that meet your availability.</p></section>
-    <section className="about-block"><h2>Our commitment</h2><p>We show the available evidence and its limitations. When information is too limited, we do not present an unsupported winner.</p></section>
-    <details className="technical-details"><summary>Our technical approach</summary><p>The service combines station observations, short-term forecasts, geographical estimation and a multi-criteria activity-window comparison. Results from local station-based estimates and regional forecast sources are kept separate when they are not directly comparable.</p><p>Hourly uncertainty ranges are only shown where the underlying source supports them. Regional fallback estimates do not inherit local station uncertainty.</p></details>
+  return <div className="content-page about-page">
+    <div className="about-intro">
+      <div className="page-heading"><span className="eyebrow">ABOUT</span><h1>Plan with a clearer picture.</h1><p>Clear Air Window helps people compare outdoor activity locations and time windows using available air-quality information.</p></div>
+      <section className="about-block"><h2>Why it exists</h2><p>Air pollution can change throughout the day and vary across an area. Choosing when and where to practise should take those differences into account.</p></section>
+      <section className="about-block"><h2>Where information comes from</h2><p>Comparisons use environmental monitoring observations, forecast information and geographic context from external data providers. We show when the forecast was issued and, where available, when contributing stations last reported.</p></section>
+      <section className="about-block"><h2>How comparisons work</h2><p>We estimate future PM2.5 conditions for selected locations, consider the relevance and age of nearby monitoring information, and compare time windows that meet your availability.</p></section>
+      <section className="about-block"><h2>Our commitment</h2><p>We show the available evidence and its limitations. When information is too limited, we do not present an unsupported winner.</p></section>
+      <details className="technical-details"><summary>Our technical approach</summary><p>The service combines station observations, short-term forecasts, geographical estimation and a multi-criteria activity-window comparison. Results from local station-based estimates and regional forecast sources are kept separate when they are not directly comparable.</p><p>Hourly uncertainty ranges are only shown where the underlying source supports them. Regional fallback estimates do not inherit local station uncertainty.</p></details>
+    </div>
+    <Suspense fallback={<p className="data-empty" role="status">Loading model insights…</p>}>
+      <InsightsPage mode={apiMode} embedded/>
+    </Suspense>
   </div>;
 }
 
@@ -468,17 +576,31 @@ export default function App() {
   const [page,setPage]=useState<Page>('home');
   const [location,setLocation]=useState<PlaceLocation|null>(()=>safeRead<PlaceLocation|null>(SELECTED_KEY,null));
   const [grounds,setGrounds]=useState<Ground[]>([]);const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [fetchedAt,setFetchedAt]=useState<string|null>(null);
   const [saved,setSaved]=useState<SavedGround[]>(()=>safeRead<SavedGround[]>(SAVED_KEY,[]));
   const [result,setResult]=useState<RecommendationResponse|null>(null);const [request,setRequest]=useState<ActivityRequest|null>(null);
   const [loading,setLoading]=useState(false);const [error,setError]=useState('');
   useEffect(()=>{try{localStorage.setItem(SAVED_KEY,JSON.stringify(saved));}catch{/* local persistence is optional */}},[saved]);
   const selectedGrounds=useMemo(()=>grounds.filter(row=>selectedIds.includes(row.ground_id)),[grounds,selectedIds]);
+  const directory=useMemo<GroundDirectoryResponse|null>(()=>location?{
+    campus_name:location.label,
+    places_fetched_at:fetchedAt,
+    search_origin:location,
+    grounds:grounds.map(row=>({
+      ground_id:row.ground_id,
+      ground_name:row.ground_name,
+      area:row.area,
+      latitude:row.latitude,
+      longitude:row.longitude,
+      location_source:row.source,
+    })),
+  }:null,[location,grounds,fetchedAt]);
   const savedArea=location?.label??'';
   function navigate(next:Page){setError('');setPage(next);window.scrollTo({top:0,behavior:'smooth'});}
   function saveGround(ground:Ground,area:string){setSaved(current=>current.some(row=>row.ground_id===ground.ground_id)?current:[...current,{...ground,saved_at:new Date().toISOString(),area_label:area}]);}
   function useSaved(row:SavedGround){const loc:PlaceLocation={latitude:row.latitude,longitude:row.longitude,label:row.area_label,source:'search'};setLocation(loc);setGrounds([row]);setSelectedIds([row.ground_id]);setPage('planner');}
   async function submitActivity(payload:ActivityRequest){setLoading(true);setError('');setRequest(payload);setResult(null);
-    try{const data=await apiRequest<RecommendationResponse>('/api/v1/recommendations',payload);setResult(data);setPage('results');}
+    try{const data=await getRecommendations(payload);setResult(data);setPage('results');}
     catch(cause){setError(cause instanceof Error?cause.message:'Could not compare the available options.');}
     finally{setLoading(false);}}
   return <div className="app-shell">
@@ -486,11 +608,16 @@ export default function App() {
     <main className="main-content">
       {error&&<div className="global-error" role="alert"><Info size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss"><X size={16}/></button></div>}
       {page==='home'&&<HomePage area={savedArea} hasGrounds={grounds.length>0&&selectedIds.length>0} lastResultAt={result?.generated_at??null}
-        onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')} onChangeLocation={()=>navigate('location')}/>}
+        onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')}/>}
       {page==='location'&&<LocationPage initialLocation={location} initialGrounds={grounds} selectedInitial={selectedIds} saved={saved}
-        onSaveGround={saveGround} onBack={()=>navigate('home')} onConfirm={(next,all,ids)=>{setLocation(next);setGrounds(all);setSelectedIds(ids);localStorage.setItem(SELECTED_KEY,JSON.stringify(next));navigate('planner');}}/>}
+        onSaveGround={saveGround} onBack={()=>navigate('home')} onConfirm={(next,all,ids,fetched)=>{setLocation(next);setGrounds(all);setSelectedIds(ids);setFetchedAt(fetched);localStorage.setItem(SELECTED_KEY,JSON.stringify(next));navigate('planner');}}/>}
       {page==='planner'&&<PlannerPage grounds={selectedGrounds} loading={loading} onChangeGrounds={()=>navigate('location')} onSubmit={submitActivity} initial={request}/>}
-      {page==='results'&&result&&request&&<ResultsPage result={result} request={request} onBack={()=>navigate('planner')}/>}
+      {page==='results'&&<ResultsPage key={result?.recommendation_id ?? result?.generated_at ?? 'empty'} result={result} request={request} onBack={()=>navigate('planner')} onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')} onMonitoring={()=>navigate('monitoring')}/>}
+      {page==='monitoring'&&<Suspense fallback={<p className="data-empty" role="status">Loading monitoring evidence…</p>}>
+        <PlacesPage key={result?.recommendation_id ?? result?.generated_at ?? 'empty'} mode={apiMode} directory={directory}
+          selectedIds={selectedIds} result={result} onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')}
+          onBackToResults={result?()=>navigate('results'):undefined}/>
+      </Suspense>}
       {page==='saved'&&<SavedPage saved={saved} onRemove={id=>setSaved(current=>current.filter(row=>row.ground_id!==id))} onUse={useSaved}/>}
       {page==='about'&&<AboutPage/>}
       {loading&&<div className="loading-overlay" role="status"><div className="spinner"/><b>Comparing available time windows…</b><small>This may take a few moments.</small></div>}

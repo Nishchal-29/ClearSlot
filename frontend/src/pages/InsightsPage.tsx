@@ -51,7 +51,7 @@ function Architecture() {
   </li>)}</ol>;
 }
 
-export function InsightsPage({ mode }: { mode: DataMode }) {
+export function InsightsPage({ mode, embedded = false }: { mode: DataMode; embedded?: boolean }) {
   const [data, setData] = useState<Benchmarks>();
   const [error, setError] = useState('');
   const [server, setServer] = useState('');
@@ -77,11 +77,11 @@ export function InsightsPage({ mode }: { mode: DataMode }) {
     } catch (cause) { setServer(cause instanceof Error ? cause.message : 'Backend analytics unavailable.'); }
     finally { setBusy(false); }
   }
-  if (!data) return <div className="page-stack"><div className="page-title-block"><h1>Model insights</h1></div><p role={error ? 'alert' : 'status'}>{error || 'Loading precomputed evaluation…'}</p></div>;
+  if (!data) return <div className="page-stack"><div className="page-title-block">{embedded ? <h2>Model insights</h2> : <h1>Model insights</h1>}</div><p role={error ? 'alert' : 'status'}>{error || 'Loading precomputed evaluation…'}</p></div>;
   const { metrics, model, spatial, recommendations, generative, sample, ablation } = data;
   const horizon = metrics.performance_by_horizon;
   return <div className="page-stack insights-page">
-    <div className="page-title-block"><h1>Model insights</h1><p>Historical evidence for the forecast, optimization and explanation layers.</p></div>
+    <div className="page-title-block">{embedded ? <h2>Model insights</h2> : <h1>Model insights</h1>}<p>Historical evidence for the forecast, optimization and explanation layers.</p></div>
     <div className="inline-note">Retrospective evaluation. These figures are separate from current venue forecasts. The October–November benchmark was previously examined.</div>
     <section className="dashboard-section">
       <div className="section-heading"><div><h2>Training dataset</h2><p>{formatDateTime(metrics.dataset_summary.first_observed_at)} to {formatDateTime(metrics.dataset_summary.last_observed_at)}</p></div>

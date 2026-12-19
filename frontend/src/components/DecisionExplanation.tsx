@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { getExplanation } from '../services/api';
 import type { RecommendationResponse, RecordedExplanation } from '../types/api';
-import { fmt, formatClock, label } from './Status';
+import { formatClock, label } from './Status';
 
 const fallbackDescriptions: Record<string, string> = {
   invalid_grounded_response: 'the model response did not pass the factual checks',
@@ -15,7 +15,6 @@ const fallbackDescriptions: Record<string, string> = {
 
 export function DecisionExplanation({ result, recording }: { result: RecommendationResponse; recording?: RecordedExplanation }) {
   const [answer, setAnswer] = useState<RecordedExplanation | undefined>();
-  const [level, setLevel] = useState<'brief' | 'detailed'>('detailed');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
@@ -29,7 +28,7 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
     const request = new AbortController();
     pending.current = request;
     try {
-      const data = await getExplanation({ recommendation_id: id, detail_level: level, language: 'en' }, request.signal);
+      const data = await getExplanation({ recommendation_id: id, detail_level: 'detailed', language: 'en' }, request.signal);
       if (request.signal.aborted) return;
       if (data.recommendation_id !== id || (data.candidate_id ?? null) !== (result.recommendation?.candidate_id ?? null)) {
         throw new Error('The explanation did not match this plan. Generate a new recommendation.');
@@ -47,9 +46,6 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
       {insight && <span className="source-pill pill-neutral">{insight.explanation_source === 'amazon_bedrock' ? 'Amazon Bedrock' : 'Deterministic explanation'}</span>}
     </div>
     {!recording && result.explanation_available && id && <div className="inline-controls">
-      <label className="field"><span>Detail level</span><select value={level} disabled={busy} onChange={event => setLevel(event.target.value as typeof level)}>
-        <option value="detailed">Detailed</option><option value="brief">Brief</option>
-      </select></label>
       <button type="button" className="button button-outline" disabled={busy} onClick={() => void generate()}>
         {busy ? 'Generating insights…' : error ? 'Retry explanation' : 'Generate AI insights'}
       </button>
@@ -68,10 +64,6 @@ export function DecisionExplanation({ result, recording }: { result: Recommendat
       </details>}
       {insight.original_plan_insight && <p>{insight.original_plan_insight}</p>}
       {insight.limitations.length > 0 && <ul className="limitations-list">{insight.limitations.map(text => <li key={text}>{text}</li>)}</ul>}
-      <details className="phase6-disclosure"><summary>Explanation provenance</summary>
-        <p>{label(insight.generation_status)} · {insight.model_id || 'No model invoked'} · {insight.cache_hit ? 'Cache hit' : 'Fresh response'}</p>
-        <p>Model path {fmt(insight.latency_ms, ' ms')} · {fmt(insight.input_tokens)} input tokens · {fmt(insight.output_tokens)} output tokens</p>
-      </details>
     </div>}
   </section>;
 }

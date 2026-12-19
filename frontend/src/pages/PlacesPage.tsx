@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, RadioTower } from 'lucide-react';
+import { ArrowLeft, MapPin, RadioTower } from 'lucide-react';
 import { LocationMap } from '../components/LocationMap';
 import { fmt, formatClock, formatDateTime, label, pct, SourceBadge } from '../components/Status';
 import { getStation, getVenueForecasts } from '../services/api';
@@ -13,8 +13,9 @@ interface Props {
   selectedIds: string[];
   recordedAt?: string;
   onPlan: () => void;
+  onBackToResults?: () => void;
 }
-export function PlacesPage({ mode, directory, result, selectedIds, recordedAt, onPlan }: Props) {
+export function PlacesPage({ mode, directory, result, selectedIds, recordedAt, onPlan, onBackToResults }: Props) {
   const [extra, setExtra] = useState<ForecastSeries[]>();
   const [venueId, setVenueId] = useState('');
   const [hour, setHour] = useState('');
@@ -57,6 +58,7 @@ export function PlacesPage({ mode, directory, result, selectedIds, recordedAt, o
     }
   }
   return <div className="page-stack monitoring-page">
+    {result && onBackToResults && <button type="button" className="back-link" onClick={onBackToResults}><ArrowLeft size={16}/> Back to recommendations</button>}
     <div className="page-title-block"><h1>Monitoring intelligence</h1><p>Explore the observations and stations behind each hourly venue estimate.</p></div>
     {recordedAt && <p className="inline-note recorded-note">Recorded at {formatDateTime(recordedAt)}. Station and forecast times are historical.</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -114,7 +116,8 @@ export function PlacesPage({ mode, directory, result, selectedIds, recordedAt, o
             <div><strong>{station.station_name}</strong><span>{pct(station.normalized_weight)}</span></div>
             <meter min={0} max={1} value={station.normalized_weight} aria-label={`Contribution of ${station.station_name}`}/>
           </li>)}</ul> : <p className="data-empty">Local monitoring evidence is not available for this hour.</p>}
-          <p className="chart-note">The model dataset covers 50 stations. Scheduled ingestion covers five locations and scheduled forecasts cover three. Donors are selected dynamically for each venue.</p>
+          {contributors.length === 1 && <p className="chart-note">One station contributed to this hour. Grounds that use this same station forecast can have identical PM2.5 estimates and different evidence scores.</p>}
+          {contributors.length > 1 && <p className="chart-note">{contributors.length} stations contributed to this venue and hour.</p>}
         </section>
       </div>
       <section className="dashboard-section"><h2>Station provenance {point && <small>· {formatClock(point.valid_at)} IST</small>}</h2>

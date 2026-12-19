@@ -4,10 +4,27 @@ import type { components } from '../types/generated';
 
 const loopback = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
 const publicBase = (import.meta.env.VITE_PUBLIC_API_URL ?? '').replace(/\/$/, '');
-export const hostedLive = !loopback && Boolean(publicBase);
-export const apiMode = import.meta.env.VITE_DATA_MODE === 'recorded' || (!loopback && !hostedLive) ? 'recorded'
-  : import.meta.env.VITE_DATA_MODE === 'local' ? 'local' : 'aws';
+const configuredMode = import.meta.env.VITE_DATA_MODE;
+const SESSION_KEY = 'clearslot-public-session-v1';
+export const hostedLive = Boolean(publicBase) && configuredMode !== 'local' && configuredMode !== 'recorded';
+export const apiMode = configuredMode === 'recorded' || (!loopback && !hostedLive)
+  ? 'recorded'
+  : configuredMode === 'local' || (loopback && !hostedLive && configuredMode !== 'aws') ? 'local' : 'aws';
 let browserSession: string | undefined;
+
+export function getPublicSessionToken(): string {
+  try {
+    const existing = sessionStorage.getItem(SESSION_KEY);
+    if (existing) return existing;
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const token = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem(SESSION_KEY, token);
+    return token;
+  } catch {
+    browserSession ??= Array.from(crypto.getRandomValues(new Uint8Array(32)), value => value.toString(16).padStart(2, '0')).join('');
+    return browserSession;
+  }
+}
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -53,13 +70,18 @@ export async function requestJson(path: string, payload?: unknown, signal?: Abor
     const headers: Record<string, string> = { Accept: 'application/json' };
     let url = `/bridge${path}`;
     if (hostedLive) {
-      if (!/^https:\/\/[a-z0-9]+\.execute-api\.ap-southeast-2\.amazonaws\.com\/dev\/public$/.test(publicBase)) {
+      let parsed: URL;
+      try {
+        parsed = new URL(publicBase);
+      } catch {
         throw new Error('The public forecast endpoint is configured incorrectly.');
       }
-      url = `${publicBase}${path}`;
+      if (parsed.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(parsed.hostname)) {
+        throw new Error('The public forecast endpoint is configured incorrectly.');
+      }
+      if (!loopback && !import.meta.env.DEV) url = `${publicBase}${path}`;
       if (body && path.startsWith('/api/')) {
-        browserSession ??= Array.from(crypto.getRandomValues(new Uint8Array(32)), value => value.toString(16).padStart(2, '0')).join('');
-        headers['X-ClearSlot-Session'] = browserSession;
+        headers['X-ClearSlot-Session'] = getPublicSessionToken();
       }
     } else {
       headers['X-CAW-Frontend'] = '1';
