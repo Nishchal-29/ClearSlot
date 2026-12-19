@@ -7,9 +7,15 @@ Parameters:
   ApiId:
     Type: String
     AllowedPattern: '^[a-z0-9]+$'
+  PlannerOrigin:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://[a-z0-9][a-z0-9.-]*\.amplifyapp\.com$'
   DomainPrefix:
     Type: String
     AllowedPattern: '^[a-z0-9][a-z0-9-]{5,55}[a-z0-9]$'
+Conditions:
+  HasPlanner: !Not [!Equals [!Ref PlannerOrigin, '']]
 Resources:
   Users:
     Type: AWS::Cognito::UserPool
@@ -39,8 +45,12 @@ Resources:
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid]
       SupportedIdentityProviders: [COGNITO]
-      CallbackURLs: [!Sub '${HostedOrigin}/']
-      LogoutURLs: [!Sub '${HostedOrigin}/']
+      CallbackURLs:
+        - !Sub '${HostedOrigin}/'
+        - !If [HasPlanner, !Sub '${PlannerOrigin}/', !Ref AWS::NoValue]
+      LogoutURLs:
+        - !Sub '${HostedOrigin}/'
+        - !If [HasPlanner, !Sub '${PlannerOrigin}/', !Ref AWS::NoValue]
       PreventUserExistenceErrors: ENABLED
       EnableTokenRevocation: true
       IdTokenValidity: 1
@@ -93,6 +103,8 @@ Resources:
                   - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/locations/forecast/batch'
                   - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/recommendations'
                   - !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/recommendations/explain'
+                  - !If [HasPlanner, !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/intent/parse', !Ref AWS::NoValue]
+                  - !If [HasPlanner, !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/dev/POST/api/v1/voice/transcribe', !Ref AWS::NoValue]
               - Effect: Allow
                 Action:
                   - geo-places:SearchText

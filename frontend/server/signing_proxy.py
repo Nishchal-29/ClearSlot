@@ -17,7 +17,7 @@ REGION = "ap-southeast-2"
 READ = {"/ready", "/api/v1/analytics/summary", "/api/v1/analytics/spatial",
         "/api/v1/analytics/recommendations"}
 WRITE = {"/api/v1/recommendations", "/api/v1/recommendations/explain",
-         "/api/v1/locations/forecast", "/api/v1/locations/forecast/batch"}
+         "/api/v1/locations/forecast", "/api/v1/locations/forecast/batch", "/api/v1/intent/parse"}
 PLACE_ROUTES = {f"/places/{operation}": f"/v2/{operation}" for operation in
                 ("search-text", "reverse-geocode", "search-nearby")}
 STATION = re.compile(r"/api/v1/stations/[a-z][a-z0-9_-]{1,20}:(?:[a-zA-Z0-9_-]{1,60})")

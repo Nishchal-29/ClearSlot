@@ -13,6 +13,10 @@ Parameters:
     Type: String
     Default: ''
     AllowedPattern: '^$|^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
+  VoiceImageUri:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[a-z0-9][a-z0-9./-]+@sha256:[a-f0-9]{64}$'
   BedrockModelId:
     Type: String
     Default: ''
@@ -51,6 +55,7 @@ Parameters:
 Conditions:
   HasAllowedOrigin: !Not [!Equals [!Ref AllowedOrigin, '']]
   HasApiImage: !Not [!Equals [!Ref ApiImageUri, '']]
+  HasVoiceImage: !Not [!Equals [!Ref VoiceImageUri, '']]
   HasBedrockModel: !Not [!Equals [!Ref BedrockModelId, '']]
   HasIngestionCohort: !Not [!Equals [!Ref IngestionCohort, '']]
 Globals:
@@ -372,6 +377,42 @@ Resources:
       EventInvokeConfig:
         MaximumRetryAttempts: 1
         MaximumEventAgeInSeconds: 900
+  VoiceLog:
+    Type: AWS::Logs::LogGroup
+    Condition: HasVoiceImage
+    Properties:
+      LogGroupName: !Sub /aws/lambda/clear-air-window-${Environment}-voice
+      RetentionInDays: 14
+  VoiceRole:
+    Type: AWS::IAM::Role
+    Condition: HasVoiceImage
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: VoiceLogging
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/clear-air-window-${Environment}-voice:log-stream:*'
+  VoiceFunction:
+    Type: AWS::Lambda::Function
+    Condition: HasVoiceImage
+    DependsOn: VoiceLog
+    Properties:
+      PackageType: Image
+      FunctionName: !Sub clear-air-window-${Environment}-voice
+      Role: !GetAtt VoiceRole.Arn
+      Code: {ImageUri: !Ref VoiceImageUri}
+      MemorySize: 3072
+      Timeout: 23
+      Architectures: [x86_64]
   ApiRole:
     Type: AWS::IAM::Role
     Properties:
@@ -421,6 +462,12 @@ Resources:
                 Action: [lambda:InvokeFunction]
                 Resource:
                   - !GetAtt IngestionFunction.Arn
+              - !If
+                - HasVoiceImage
+                - Effect: Allow
+                  Action: lambda:InvokeFunction
+                  Resource: !GetAtt VoiceFunction.Arn
+                - !Ref AWS::NoValue
               - Effect: Allow
                 Action: [dynamodb:GetItem, dynamodb:PutItem]
                 Resource: !GetAtt JobRuns.Arn
@@ -468,6 +515,7 @@ Resources:
           BEDROCK_ENABLED: !If [HasBedrockModel, 'true', 'false']
           BEDROCK_MODEL_ID: !If [HasBedrockModel, !Ref BedrockModelId, !Ref AWS::NoValue]
           BEDROCK_REGION: !Ref AWS::Region
+          CLEARSLOT_TRANSCRIPTION_FUNCTION: !If [HasVoiceImage, !Ref VoiceFunction, !Ref AWS::NoValue]
       Events:
         RestrictedHttp:
           Type: HttpApi

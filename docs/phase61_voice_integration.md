@@ -1,0 +1,42 @@
+# ClearSlot Phase 6.1
+
+## Local setup
+
+Use the existing browser-authenticated `clear-air-window` AWS profile for Nova Lite. Install the optional speech dependencies and download pinned public model weights once. Inference reuses a local model and does not download weights at runtime.
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements-voice.txt
+.venv/Scripts/python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small',revision='536b0662742c02347bc0e980a01041f333bce120',local_dir='build/phase61-whisper-small',allow_patterns=['model.bin','config.json','tokenizer.json','vocabulary.*'])"
+$env:AWS_PROFILE = 'clear-air-window'
+$env:CLEARSLOT_WHISPER_MODEL_DIR = (Resolve-Path build/phase61-whisper-small).Path
+.venv/Scripts/python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+Run `npm run dev` from `frontend/`. The conversational panel talks to the local FastAPI backend on port 8000. The configured frontend mode determines where confirmed recommendation requests go. To submit them to AWS and use the existing Amazon Location services, set the public API URL as described in the [frontend setup](../frontend/README.md).
+
+1. Open **Plan by voice or text**. Send “I want to play cricket in Delhi today.”
+2. Answer the clarification with a duration and a future IST time window. For a voice reply, record, stop, review the editable transcript and send it.
+3. Edit the summary or send a correction such as “Actually, make it football.” Check that the other fields remain.
+4. Search using the existing location picker, select the matches, and press **Confirm and compare**.
+5. Review the existing results, monitoring evidence and explanation. Try Dhanbad or Bengaluru for a regional example.
+
+## API contracts
+
+The local API publishes both contracts at `/docs` and `/openapi.json`. The existing AWS Gateway private route uses `AWS_IAM`. The guest allowlist excludes the conversational endpoints.
+
+| Route | Request | Result |
+| --- | --- | --- |
+| `POST /api/v1/intent/parse` | JSON containing `text`, optional `previous_context` and `selected_city`. The timezone defaults to `Asia/Kolkata`. Structured edits can send `edited_context` in place of `text`. | `all_fields_present`, validated `data` and round-trip `context`. Includes missing fields, deterministic questions and timezone-aware timestamps. |
+| `POST /api/v1/voice/transcribe` | Raw `application/octet-stream`, up to 1 MB and 30 seconds. Supports WAV, MP3, WebM, MP4 and Ogg by actual media type. | Transcript, detected language, duration, status, provider, model and latency. |
+
+An activity between 14:00 and 18:00 with a two-hour duration has a latest start of 16:00. An activity starting between 14:00 and 18:00 can finish at 20:00. The original time bound remains when the duration changes.
+
+## Verification and hosted release
+
+The [Nova Lite evaluation](../reports/phase61_intent_evaluation.json) passed ten labelled synthetic cases, with 481 ms median latency and a 2.32 s maximum. The supplied fixture is MP3 in a `.wav` file. Faster Whisper Small CPU INT8 transcribed it as “Hello, what's up?” This fixture does not establish Hindi or mixed Hindi-English accuracy.
+
+Hosted conversational planning uses opt-in sign-in and two scoped grants on the existing Cognito browser role. The manual planner continues to use the existing guest routes.
+
+Whisper runs in a dedicated Sydney Lambda image with a 3 GiB memory budget. The API invokes the worker synchronously and keeps the frozen forecast stack separate. The Linux benchmark with 2 CPU cores used 911 MiB peak resident memory, spent 8.05 s initializing Whisper and transcribed the supplied MP3 and converted WAV, WebM and 23-second MP4 files in 6.82–10.96 s warm. The bundled model is 486 MB and the worker image is 1.47 GB uncompressed. These are small-sample measurements. No queue or audio bucket is needed. At 1,000 monthly calls averaging 15 seconds at 3 GiB, budget about US$1–2/month before credits for the worker and image, plus the API and Nova calls. [Lambda pricing](https://aws.amazon.com/lambda/pricing/) · [ECR pricing](https://aws.amazon.com/ecr/pricing/) · [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/).
+
+Rollback would restore the prior API image digest and Amplify release and revert the worker and scoped Cognito changes through CloudFormation. The frozen PM2.5 artifact, forecasting jobs and DynamoDB data require no migration.

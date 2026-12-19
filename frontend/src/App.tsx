@@ -7,7 +7,10 @@ import {
   Wind, X,
 } from 'lucide-react';
 import { DecisionExplanation } from './components/DecisionExplanation';
+import { ConversationPlanner } from './components/ConversationPlanner';
 import { apiMode, getRecommendations, hostedLive, requestJson } from './services/api';
+import { conversationAvailable, localConversation } from './services/conversation';
+import { completePlannerSignIn, hasPlannerCallback, plannerSignedIn, startPlannerSignIn } from './services/plannerAuth';
 import type { ActivityRequest, Candidate, GroundDirectoryResponse, Ranking, RecommendationResponse } from './types/api';
 
 const ForecastChart = lazy(() => import('./components/ForecastChart').then(module => ({ default: module.ForecastChart })));
@@ -15,7 +18,7 @@ const GroupTable = lazy(() => import('./pages/ResultsPage').then(module => ({ de
 const PlacesPage = lazy(() => import('./pages/PlacesPage').then(module => ({ default: module.PlacesPage })));
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then(module => ({ default: module.InsightsPage })));
 
-type Page = 'home' | 'location' | 'planner' | 'results' | 'monitoring' | 'saved' | 'about';
+type Page = 'home' | 'location' | 'planner' | 'conversation' | 'results' | 'monitoring' | 'saved' | 'about';
 type LocationSource = 'device' | 'search' | 'map_pin';
 type GroundSource = 'amazon_location' | 'openstreetmap' | 'custom_pin';
 type PlaceLocation = { latitude: number; longitude: number; label: string; source: LocationSource; accuracy_m?: number };
@@ -299,14 +302,18 @@ function Header({ page, onNavigate, area }: { page: Page; onNavigate: (page:Page
   </header>;
 }
 
-function HomePage({ area, hasGrounds, lastResultAt, onPlan }: { area:string; hasGrounds:boolean; lastResultAt:string|null; onPlan:()=>void }) {
+function HomePage({ area, hasGrounds, lastResultAt, onPlan, onConversation }: {
+  area:string; hasGrounds:boolean; lastResultAt:string|null; onPlan:()=>void; onConversation?:()=>void;
+}) {
   return <div className="home-page">
     <section className="hero">
       <div className="hero-copy">
         <span className="eyebrow">OUTDOOR ACTIVITY PLANNING</span>
         <h1>Find a better time <em>to play.</em></h1>
         <p>Choose your ground, set your availability and compare the air-quality outlook before you plan.</p>
-        <div className="hero-actions"><button className="button primary" onClick={onPlan}>Plan an activity <ArrowRight size={17}/></button></div>
+        <div className="hero-actions"><button className="button primary" onClick={onPlan}>Plan an activity <ArrowRight size={17}/></button>
+          {onConversation && <button className="button secondary" onClick={onConversation}>Plan by voice or text</button>}
+        </div>
         <div className="hero-area"><MapPin size={15}/><span>{area || 'No location selected yet'}</span></div>
       </div>
       <div className="hero-art" aria-hidden="true"><div className="sun"/><div className="hill hill-back"/><div className="hill hill-front"/><div className="field-line field-one"/><div className="field-line field-two"/><div className="field-flag">CAW</div></div>
@@ -324,12 +331,14 @@ function HomePage({ area, hasGrounds, lastResultAt, onPlan }: { area:string; has
   </div>;
 }
 
-function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved, onSaveGround, onConfirm, onBack }: {
+function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved, onSaveGround, onConfirm, onBack,
+  initialQuery = '', requestedNames = [] }: {
   initialLocation:PlaceLocation|null; initialGrounds:Ground[]; selectedInitial:string[]; saved:SavedGround[];
+  initialQuery?: string; requestedNames?: string[];
   onSaveGround:(ground:Ground,area:string)=>void; onConfirm:(location:PlaceLocation,grounds:Ground[],ids:string[],fetchedAt:string|null)=>void; onBack:()=>void;
 }) {
   const [location,setLocation]=useState<PlaceLocation|null>(initialLocation);
-  const [query,setQuery]=useState(''); const [searchResults,setSearchResults]=useState<PlaceLocation[]>([]);
+  const [query,setQuery]=useState(initialQuery); const [searchResults,setSearchResults]=useState<PlaceLocation[]>([]);
   const [grounds,setGrounds]=useState<Ground[]>(initialGrounds); const [selected,setSelected]=useState<string[]>(selectedInitial);
   const [searching,setSearching]=useState(false); const [loading,setLoading]=useState(false); const [error,setError]=useState('');
   const [radius,setRadius]=useState(5); const [pinMode,setPinMode]=useState(false); const [draft,setDraft]=useState<{latitude:number;longitude:number}|null>(null);
@@ -373,6 +382,7 @@ function LocationPage({ initialLocation, initialGrounds, selectedInitial, saved,
   return <div className="content-page">
     <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> Back</button>
     <div className="page-heading"><span className="eyebrow">STEP 1 OF 2</span><h1>Choose your grounds</h1><p>Use your current location or search for the campus you want to practise at.</p></div>
+    {requestedNames.length > 0 && <p className="inline-note">Confirm the matching grounds for {requestedNames.join(', ')}.</p>}
     <section className="panel location-panel">
       <button className="button primary" onClick={()=>void useDevice()} disabled={searching}><LocateFixed size={17}/>{searching?'Finding your location…':'Use my current location'}</button>
       <div className="or-line"><span>OR SEARCH MANUALLY</span></div>
@@ -580,6 +590,21 @@ export default function App() {
   const [saved,setSaved]=useState<SavedGround[]>(()=>safeRead<SavedGround[]>(SAVED_KEY,[]));
   const [result,setResult]=useState<RecommendationResponse|null>(null);const [request,setRequest]=useState<ActivityRequest|null>(null);
   const [loading,setLoading]=useState(false);const [error,setError]=useState('');
+  const [conversationStarted,setConversationStarted]=useState(false);
+  const [conversationGrounds,setConversationGrounds]=useState<ActivityRequest['locations']>([]);
+  const [groundSearch,setGroundSearch]=useState<{ city: string; names: string[] }>();
+  const [resultFromConversation,setResultFromConversation]=useState(false);
+  const [returningToPlanner]=useState(hasPlannerCallback);
+  useEffect(()=>{
+    if(!returningToPlanner)return;
+    let mounted=true;
+    void completePlannerSignIn().then(()=>{
+      if(mounted){setConversationStarted(true);setPage('conversation');}
+    }).catch(cause=>{
+      if(mounted)setError(cause instanceof Error?cause.message:'Planner sign-in failed.');
+    });
+    return ()=>{mounted=false;};
+  },[returningToPlanner]);
   useEffect(()=>{try{localStorage.setItem(SAVED_KEY,JSON.stringify(saved));}catch{/* local persistence is optional */}},[saved]);
   const selectedGrounds=useMemo(()=>grounds.filter(row=>selectedIds.includes(row.ground_id)),[grounds,selectedIds]);
   const directory=useMemo<GroundDirectoryResponse|null>(()=>location?{
@@ -597,9 +622,16 @@ export default function App() {
   }:null,[location,grounds,fetchedAt]);
   const savedArea=location?.label??'';
   function navigate(next:Page){setError('');setPage(next);window.scrollTo({top:0,behavior:'smooth'});}
+  function startConversation(){
+    if(localConversation||plannerSignedIn()){
+      setConversationStarted(true);navigate('conversation');return;
+    }
+    void startPlannerSignIn().catch(()=>setError('Could not open planner sign-in. Try again or use manual planning.'));
+  }
+  function manual(){setGroundSearch(undefined);navigate(location&&selectedGrounds.length?'planner':'location');}
   function saveGround(ground:Ground,area:string){setSaved(current=>current.some(row=>row.ground_id===ground.ground_id)?current:[...current,{...ground,saved_at:new Date().toISOString(),area_label:area}]);}
   function useSaved(row:SavedGround){const loc:PlaceLocation={latitude:row.latitude,longitude:row.longitude,label:row.area_label,source:'search'};setLocation(loc);setGrounds([row]);setSelectedIds([row.ground_id]);setPage('planner');}
-  async function submitActivity(payload:ActivityRequest){setLoading(true);setError('');setRequest(payload);setResult(null);
+  async function submitActivity(payload:ActivityRequest){setResultFromConversation(page==='conversation');setLoading(true);setError('');setRequest(payload);setResult(null);
     try{const data=await getRecommendations(payload);setResult(data);setPage('results');}
     catch(cause){setError(cause instanceof Error?cause.message:'Could not compare the available options.');}
     finally{setLoading(false);}}
@@ -608,11 +640,32 @@ export default function App() {
     <main className="main-content">
       {error&&<div className="global-error" role="alert"><Info size={16}/><span>{error}</span><button onClick={()=>setError('')} aria-label="Dismiss"><X size={16}/></button></div>}
       {page==='home'&&<HomePage area={savedArea} hasGrounds={grounds.length>0&&selectedIds.length>0} lastResultAt={result?.generated_at??null}
-        onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')}/>}
-      {page==='location'&&<LocationPage initialLocation={location} initialGrounds={grounds} selectedInitial={selectedIds} saved={saved}
-        onSaveGround={saveGround} onBack={()=>navigate('home')} onConfirm={(next,all,ids,fetched)=>{setLocation(next);setGrounds(all);setSelectedIds(ids);setFetchedAt(fetched);localStorage.setItem(SELECTED_KEY,JSON.stringify(next));navigate('planner');}}/>}
+        onPlan={manual} onConversation={conversationAvailable?startConversation:undefined}/>}
+      {conversationAvailable&&page==='planner'&&<button type="button" className="button secondary" onClick={startConversation}>Plan by voice or text</button>}
+      {conversationStarted&&<div hidden={page!=='conversation'}>
+        <ConversationPlanner venues={conversationGrounds} onManual={manual} loading={loading}
+          onCityChanged={()=>setConversationGrounds([])} onConfirm={submitActivity}
+          onChooseGrounds={(city,names)=>{setGroundSearch({city,names});navigate('location');}}/>
+      </div>}
+      {page==='location'&&<LocationPage initialLocation={groundSearch?null:location} initialGrounds={groundSearch?[]:grounds}
+        selectedInitial={groundSearch?[]:selectedIds} saved={saved}
+        initialQuery={groundSearch ? [groundSearch.names[0], groundSearch.city].filter(Boolean).join(' ') : undefined}
+        requestedNames={groundSearch?.names}
+        onSaveGround={saveGround} onBack={()=>{navigate(groundSearch?'conversation':'home');setGroundSearch(undefined);}}
+        onConfirm={(next,all,ids,fetched)=>{
+          if(groundSearch){
+            setConversationGrounds(all.filter(row=>ids.includes(row.ground_id)).map(row=>({
+              location_id:row.ground_id,location_name:row.ground_name,latitude:row.latitude,longitude:row.longitude,
+            })));
+            setGroundSearch(undefined);navigate('conversation');return;
+          }
+          setLocation(next);setGrounds(all);setSelectedIds(ids);setFetchedAt(fetched);
+          try{localStorage.setItem(SELECTED_KEY,JSON.stringify(next));}catch{/* local persistence is optional */}
+          navigate('planner');
+        }}/>}
       {page==='planner'&&<PlannerPage grounds={selectedGrounds} loading={loading} onChangeGrounds={()=>navigate('location')} onSubmit={submitActivity} initial={request}/>}
-      {page==='results'&&<ResultsPage key={result?.recommendation_id ?? result?.generated_at ?? 'empty'} result={result} request={request} onBack={()=>navigate('planner')} onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')} onMonitoring={()=>navigate('monitoring')}/>}
+      {page==='results'&&<ResultsPage key={result?.recommendation_id ?? result?.generated_at ?? 'empty'} result={result} request={request}
+        onBack={()=>navigate(resultFromConversation?'conversation':'planner')} onPlan={manual} onMonitoring={()=>navigate('monitoring')}/>}
       {page==='monitoring'&&<Suspense fallback={<p className="data-empty" role="status">Loading monitoring evidence…</p>}>
         <PlacesPage key={result?.recommendation_id ?? result?.generated_at ?? 'empty'} mode={apiMode} directory={directory}
           selectedIds={selectedIds} result={result} onPlan={()=>navigate(location&&selectedGrounds.length?'planner':'location')}

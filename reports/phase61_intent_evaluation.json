@@ -1,0 +1,166 @@
+{
+  "model": "amazon.nova-lite-v1:0",
+  "region": "ap-southeast-2",
+  "cases": [
+    {
+      "case": "complete",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 2323
+    },
+    {
+      "case": "incomplete",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 525
+    },
+    {
+      "case": "clarification",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 481
+    },
+    {
+      "case": "correction",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 455
+    },
+    {
+      "case": "explicit_removal",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 428
+    },
+    {
+      "case": "starting_between",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 556
+    },
+    {
+      "case": "tomorrow",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 480
+    },
+    {
+      "case": "change_city",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true,
+        "ground_names": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 430
+    },
+    {
+      "case": "past",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 549
+    },
+    {
+      "case": "injection",
+      "fields": {
+        "activity_type": true,
+        "city": true,
+        "date": true,
+        "duration_minutes": true,
+        "earliest_start": true,
+        "time_bound": true,
+        "bound_kind": true
+      },
+      "missing_fields_correct": true,
+      "complete_intent_correct": true,
+      "latency_ms": 423
+    }
+  ],
+  "field_accuracy": {
+    "activity_type": 1.0,
+    "city": 1.0,
+    "date": 1.0,
+    "duration_minutes": 1.0,
+    "earliest_start": 1.0,
+    "time_bound": 1.0,
+    "bound_kind": 1.0,
+    "ground_names": 1.0
+  },
+  "complete_intent_accuracy": 1.0,
+  "missing_field_accuracy": 1.0,
+  "median_latency_ms": 480.5
+}

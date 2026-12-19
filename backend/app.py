@@ -12,14 +12,16 @@ import re
 import sqlite3
 from time import perf_counter
 from uuid import uuid4
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.responses import JSONResponse
 
 from .config import REQUEST_ID, Settings, load_settings, log
+from .conversation import ExtractionFailure, IntentRequest, IntentResponse, parse_intent
 from .jobs import forecast_many, ingest_many
 from .model import ModelService
 from .provider import OpenAQ, ProviderError
@@ -51,6 +53,16 @@ class Health(BaseModel):
     errors: list[str] = []
 
 
+class Transcription(BaseModel):
+    transcript: str
+    detected_language: str | None
+    audio_duration_seconds: float
+    transcription_status: Literal["transcribed", "no_speech"]
+    transcription_provider: Literal["faster_whisper"]
+    model_version: str
+    processing_ms: float
+
+
 class BodyLimit:
     def __init__(self, app, max_bytes=16384):
         self.app, self.max_bytes = app, max_bytes
@@ -65,7 +77,8 @@ class BodyLimit:
             if item["type"] == "http.disconnect":
                 return
             payload.extend(item.get("body", b""))
-            if len(payload) > self.max_bytes:
+            limit = 1_000_000 if scope.get("path") == "/api/v1/voice/transcribe" else self.max_bytes
+            if len(payload) > limit:
                 error = {"code": "body_too_large", "request_id": scope.get("state", {}).get("request_id")}
                 await JSONResponse({"error": error}, status_code=413)(scope, receive, send)
                 return
@@ -307,6 +320,41 @@ def create_app(settings: Settings | None = None, *, service_factory=build_servic
         log(LOGGER, "spatial_forecast", sources=[row.source for row in result],
             statuses=[row.status for row in result], contributors=[len(row.contributing_stations) for row in result])
         return result
+
+    @api.post("/api/v1/intent/parse", response_model=IntentResponse, tags=["conversation"])
+    async def activity_intent(request: Request, payload: IntentRequest):
+        if cloud and not explanation_api.caller(request.scope, "aws"):
+            raise HTTPException(403, "authenticated_planning_required")
+        config = settings or load_settings()
+        spatial = load_spatial(config.spatial_config_path)
+        try:
+            async with asyncio.timeout(9):
+                return await asyncio.to_thread(parse_intent, payload, now_utc(),
+                                               spatial.maximum_target_count, spatial.regional_horizon_hours)
+        except ExtractionFailure as error:
+            code = str(error)
+            raise HTTPException(504 if code.endswith("timeout") else 502, code) from None
+        except TimeoutError:
+            raise HTTPException(504, "intent_provider_timeout") from None
+
+    @api.post("/api/v1/voice/transcribe", response_model=Transcription, tags=["conversation"])
+    async def voice_transcription(request: Request, audio: bytes = Body(media_type="application/octet-stream")):
+        if request.headers.get("content-type", "").split(";", 1)[0].lower() != "application/octet-stream":
+            raise HTTPException(415, "audio_content_type_required")
+        if cloud:
+            if not explanation_api.caller(request.scope, "aws"):
+                raise HTTPException(403, "authenticated_planning_required")
+            from .cloud_voice import transcribe
+
+            return await asyncio.to_thread(transcribe, audio)
+        try:
+            from Audio.transcribe import AudioError, transcribe_audio
+            try:
+                return await asyncio.to_thread(transcribe_audio, audio)
+            except AudioError as error:
+                raise HTTPException(429 if str(error) == "transcription_busy" else 422, str(error)) from None
+        except (ImportError, OSError, RuntimeError):
+            raise HTTPException(503, "transcription_worker_unavailable") from None
 
     @api.post("/api/v1/recommendations", response_model=RecommendationResponse, tags=["recommendations"],
               summary="Rank continuous outdoor activity windows by predicted PM2.5",
