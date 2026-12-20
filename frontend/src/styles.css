@@ -428,3 +428,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .saved-copy b { font-size: 11px; }
   .site-footer { align-items: flex-start; flex-direction: column; padding: 17px 15px; gap: 7px; }
 }
+.hero-area {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #d5e2d3;
+  color: #4d6654;
+  font-size: 12px;
+  font-weight: 500;
+}
