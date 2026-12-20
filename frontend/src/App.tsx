@@ -317,6 +317,53 @@ function HomePage({ area, hasGrounds, lastResultAt, onPlan, onConversation }: {
         </div>
         <div className="hero-area"><MapPin size={15}/><span>{area || 'No location selected yet'}</span></div>
       </div>
+      <div className="hero-visual" aria-hidden="true">
+        <div className="hero-preview-card">
+          <div className="hero-preview-top">
+            <span className="hero-preview-eyebrow">SAMPLE COMPARISON</span>
+            <span className="hero-preview-badge">Good coverage</span>
+          </div>
+
+          <div className="hero-preview-main">
+            <div>
+              <strong>Main Ground</strong>
+              <div className="hero-preview-time">4:00 – 6:00 PM</div>
+            </div>
+            <div className="hero-preview-metric">
+              <b>62</b>
+              <span>est. µg/m³</span>
+            </div>
+          </div>
+
+          <div className="hero-preview-bars">
+            <span style={{ height: '78%' }} />
+            <span style={{ height: '64%' }} />
+            <span style={{ height: '48%' }} />
+            <span style={{ height: '30%' }} className="is-best" />
+            <span style={{ height: '34%' }} className="is-best" />
+            <span style={{ height: '58%' }} />
+          </div>
+
+          <div className="hero-preview-axis">
+            <span>1 PM</span>
+            <span>2 PM</span>
+            <span>3 PM</span>
+            <span className="is-best-label">4 PM</span>
+            <span className="is-best-label">5 PM</span>
+            <span>6 PM</span>
+          </div>
+
+          <div className="hero-preview-meta">
+            <span>Nearest station: 0.8 km</span>
+            <span>Reported 12 min ago</span>
+          </div>
+
+          <div className="hero-preview-alt">
+            <span>Practice Field</span>
+            <span className="hero-preview-muted-pill">Limited evidence</span>
+          </div>
+        </div>
+      </div>
     </section>
     <section className="quick-row">
       <button className="quick-card" onClick={onPlan}><span className="quick-icon"><Compass size={21}/></span><span><b>{hasGrounds?'Continue planning':'Choose your grounds'}</b><small>{hasGrounds?'Your selected grounds are ready':'Pick the places you want to compare'}</small></span><ArrowRight size={17}/></button>
