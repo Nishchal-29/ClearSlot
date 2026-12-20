@@ -109,6 +109,8 @@ Use SAM CLI for validation. The application deploys through the CloudFormation S
 
 For a redeploy, use `UPDATE`, a new image tag and digest, and the update waiter. Preserve the approved schedule state. When enabling schedules in a separately approved change set, use `ScheduleState=ENABLED` and preserve the verified image and secret parameters. To roll back a bad image release, deploy the previous verified digest while the registry retains it.
 
+`IngestionImageUri` pins an image digest for the ingestion Lambda. With an empty value, ingestion uses the shared `ImageUri` like the forecast worker. For an ingestion-only release, update `IngestionImageUri`, use the previous values for the other parameters, and review the change set for a code-only update to `IngestionFunction` before executing it.
+
 ## Manual cloud smoke tests
 
 Check that the stack is complete, the three Lambda states are active, DynamoDB tables are active and both schedules are disabled. Use the signed API tool for health, readiness, registry, observations, forecasts and analytics. An unsigned call should get HTTP 403. Test the bounded batch and confirm the replay route returns 404.

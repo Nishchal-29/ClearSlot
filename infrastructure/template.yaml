@@ -9,6 +9,10 @@ Parameters:
   ImageUri:
     Type: String
     AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
+  IngestionImageUri:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9/_-]+@sha256:[0-9a-f]{64}$'
   ApiImageUri:
     Type: String
     Default: ''
@@ -54,6 +58,7 @@ Parameters:
     MaxValue: 60
 Conditions:
   HasAllowedOrigin: !Not [!Equals [!Ref AllowedOrigin, '']]
+  HasIngestionImage: !Not [!Equals [!Ref IngestionImageUri, '']]
   HasApiImage: !Not [!Equals [!Ref ApiImageUri, '']]
   HasVoiceImage: !Not [!Equals [!Ref VoiceImageUri, '']]
   HasBedrockModel: !Not [!Equals [!Ref BedrockModelId, '']]
@@ -302,7 +307,7 @@ Resources:
       PackageType: Image
       FunctionName: !Sub clear-air-window-${Environment}-ingestion
       Role: !GetAtt IngestionRole.Arn
-      ImageUri: !Ref ImageUri
+      ImageUri: !If [HasIngestionImage, !Ref IngestionImageUri, !Ref ImageUri]
       ImageConfig:
         Command: [backend.aws.entrypoints.ingestion_handler]
       MemorySize: 1024

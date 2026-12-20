@@ -1,4 +1,4 @@
-"""OpenAQ v3 HTTP client and normalization of precomputed hourly readings."""
+"""OpenAQ v3 HTTP client and normalization of hourly readings."""
 
 import asyncio
 from datetime import datetime, timedelta
@@ -271,10 +271,54 @@ class OpenAQ:
                 raise ProviderError("invalid_location_response") from None
         return list(locations.values())
 
-    async def hours(self, sensor_id: int, start: datetime, end: datetime) -> list:
+    async def hourly_rows(self, sensor_id: int, start: datetime, end: datetime, endpoint: str) -> list:
         data = []
-        async for rows, received in self.pages(f"/v3/sensors/{sensor_id}/hours", {
+        async for rows, received in self.pages(f"/v3/sensors/{sensor_id}/{endpoint}", {
             "datetime_from": utc(start - timedelta(hours=1)).isoformat(), "datetime_to": utc(end).isoformat(),
         }):
             data.extend((row, received) for row in rows)
         return data
+
+    async def hours(self, sensor_id: int, start: datetime, end: datetime) -> list:
+        return await self.hourly_rows(sensor_id, start, end, "hours")
+
+    async def fresh_pm25_hours(self, sensor_id: int, start: datetime, end: datetime) -> list:
+        # OpenAQ's precomputed hours can lag behind original measurements. Limit the
+        # aggregation query to recent hours and keep the precomputed route for older data.
+        recent_start = max(start, hour(end) - timedelta(hours=11))
+        try:
+            rows = await self.hourly_rows(sensor_id, recent_start, end, "measurements/hourly")
+        except ProviderError as error:
+            log(LOGGER, "recent_hourly_fallback", sensor_id=sensor_id, reason=error.code)
+            return await self.hours(sensor_id, start, end)
+        complete = []
+        for row, received in rows:
+            coverage = row.get("coverage") or {}
+            counts = coverage.get("expectedCount"), coverage.get("observedCount")
+            if (not all(type(count) is int for count in counts) or not 0 < counts[0] <= counts[1]
+                or coverage.get("percentCoverage") != 100 or (row.get("flagInfo") or {}).get("hasFlags")):
+                continue
+            try:
+                period = row["period"]
+                observed = utc(period["datetimeTo"]["utc"])
+                period_start = utc(period["datetimeFrom"]["utc"])
+            except (AttributeError, KeyError, TypeError, ValueError):
+                continue
+            if observed == hour(observed) and recent_start <= observed <= end and observed - period_start == timedelta(hours=1):
+                # The aggregation endpoint can round its display value. Its summary
+                # carries the mean at full precision for the same observation period.
+                average = (row.get("summary") or {}).get("avg", row.get("value"))
+                complete.append((row | {"value": average}, received))
+        if not complete:
+            log(LOGGER, "recent_hourly_fallback", sensor_id=sensor_id, reason="no_complete_hours")
+            return await self.hours(sensor_id, start, end)
+        older_end = recent_start - timedelta(hours=1)
+        if older_end >= start:
+            try:
+                older = await self.hours(sensor_id, start, older_end)
+            except ProviderError as error:
+                log(LOGGER, "historical_hours_unavailable", sensor_id=sensor_id, reason=error.code)
+            else:
+                complete = older + complete
+        log(LOGGER, "recent_hourly_observations", sensor_id=sensor_id, complete_hours=len(complete))
+        return complete

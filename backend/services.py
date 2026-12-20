@@ -151,7 +151,9 @@ class Services:
             start = max(earliest, last.observed_at - timedelta(hours=self.config.overlap_hours)) if last else earliest
             try:
                 async with asyncio.timeout(self.config.provider_deadline_seconds):
-                    fetched = await self.provider.hours(sensor, min(start, end), end)
+                    fetch_hours = (self.provider.fresh_pm25_hours if kind == "pm25" and self.config.environment == "aws"
+                                   else self.provider.hours)
+                    fetched = await fetch_hours(sensor, min(start, end), end)
             except (ProviderError, TimeoutError) as error:
                 return kind, {}, {}, getattr(error, "code", "ingestion_deadline_exceeded")
             ingested = utc(self.clock())

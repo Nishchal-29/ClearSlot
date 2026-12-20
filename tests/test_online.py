@@ -138,6 +138,56 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(load_settings().api_key, SecretStr("process-test-key"))
 
 
+class FreshHourlyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_recent_pm25_accepts_complete_aligned_hours_and_preserves_receipt_time(self):
+        complete_end = ISSUE - timedelta(hours=2)
+        complete = interval(complete_end, 124) | {
+            "coverage": {"expectedCount": 4, "observedCount": 4, "percentCoverage": 100},
+            "summary": {"avg": 123.75},
+        }
+        partial = interval(ISSUE - timedelta(hours=1), 201) | {
+            "coverage": {"expectedCount": 4, "observedCount": 2, "percentCoverage": 50},
+        }
+        off_grid = interval(ISSUE - timedelta(minutes=15), 320) | {"coverage": complete["coverage"]}
+        flagged = interval(ISSUE, 500) | {"coverage": complete["coverage"], "flagInfo": {"hasFlags": True}}
+        retrieved = ISSUE + timedelta(minutes=5)
+
+        def respond(request):
+            self.assertTrue(request.url.path.endswith("/measurements/hourly"))
+            return httpx.Response(200, json={"results": [complete, partial, off_grid, flagged]})
+
+        config = load_settings().model_copy(update={"api_key": SecretStr("test-fixture")})
+        provider = OpenAQ(config, transport=httpx.MockTransport(respond), clock=lambda: retrieved)
+        self.addAsyncCleanup(provider.aclose)
+        rows = await provider.fresh_pm25_hours(55, ISSUE - timedelta(hours=7), ISSUE)
+        self.assertEqual(len(rows), 1)
+        station = Station(station_id=STATION, name="Test", latitude=28.6, longitude=77.2, sensors={"pm25": 55})
+        raw, received = rows[0]
+        observation = normalize(raw, station, 55, "pm25", received, retrieved)
+        self.assertEqual((observation.value, observation.observed_at, observation.available_at),
+                         (123.75, complete_end, retrieved))
+
+    async def test_recent_pm25_loads_older_hours_from_precomputed_feed(self):
+        cutoff = ISSUE - timedelta(hours=11)
+        calls = []
+
+        def respond(request):
+            calls.append((request.url.path, utc(request.url.params["datetime_to"])))
+            record = (interval(cutoff, 100) | {
+                "coverage": {"expectedCount": 1, "observedCount": 1, "percentCoverage": 100},
+            } if request.url.path.endswith("/measurements/hourly") else interval(cutoff - timedelta(hours=1), 95))
+            return httpx.Response(200, json={"results": [record]})
+
+        config = load_settings().model_copy(update={"api_key": SecretStr("test-fixture")})
+        provider = OpenAQ(config, transport=httpx.MockTransport(respond), clock=lambda: ISSUE)
+        provider.pace = no_wait
+        self.addAsyncCleanup(provider.aclose)
+        rows = await provider.fresh_pm25_hours(55, ISSUE - timedelta(hours=30), ISSUE)
+        self.assertEqual([row["value"] for row, _ in rows], [95, 100])
+        self.assertEqual(calls, [("/v3/sensors/55/measurements/hourly", ISSUE),
+                                 ("/v3/sensors/55/hours", cutoff - timedelta(hours=1))])
+
+
 class Integration(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
