@@ -317,7 +317,6 @@ function HomePage({ area, hasGrounds, lastResultAt, onPlan, onConversation }: {
         </div>
         <div className="hero-area"><MapPin size={15}/><span>{area || 'No location selected yet'}</span></div>
       </div>
-      <div className="hero-art" aria-hidden="true"><div className="sun"/><div className="hill hill-back"/><div className="hill hill-front"/><div className="field-line field-one"/><div className="field-line field-two"/><div className="field-flag">CAW</div></div>
     </section>
     <section className="quick-row">
       <button className="quick-card" onClick={onPlan}><span className="quick-icon"><Compass size={21}/></span><span><b>{hasGrounds?'Continue planning':'Choose your grounds'}</b><small>{hasGrounds?'Your selected grounds are ready':'Pick the places you want to compare'}</small></span><ArrowRight size={17}/></button>
